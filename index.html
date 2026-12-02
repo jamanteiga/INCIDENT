@@ -10,7 +10,16 @@
 :root,[data-theme=oscuro]{--bg:#202020;--card:#2b2b2b;--line:#3d3d3d;--tx:#f3f3f3;--mut:#a6a6a6;--acc:#60cdff;--onacc:#000;--ok:#6ccb5f;--bad:#ff99a4;--inp:#1c1c1c;--r:8px}
 [data-theme=grisoscuro]{--bg:#3b3f45;--card:#484d54;--line:#5d636b;--tx:#f1f3f5;--mut:#b4bac2;--acc:#7cc4fa;--onacc:#000;--bad:#ffa4ad;--inp:#33373c}
 [data-theme=grisclaro]{--bg:#e9eaec;--card:#f7f7f8;--line:#cfd1d4;--tx:#1b1b1b;--mut:#585c62;--acc:#0067c0;--onacc:#fff;--inp:#fff;--bad:#c42b1c}
-[data-theme=azul]{--bg:#e6eef8;--card:#fbfdff;--line:#c3d3e8;--tx:#10243e;--mut:#4a607c;--acc:#0067c0;--onacc:#fff;--inp:#fff;--bad:#c42b1c}
+[data-theme=claro]{--bg:#ffffff;--card:#f6f7f9;--line:#dde1e6;--tx:#111827;--mut:#5b6472;--acc:#f59e0b;--onacc:#000;--inp:#fff;--bad:#dc2626}
+[data-theme=win11]{--bg:#f3f3f3;--card:#fbfbfb;--line:#e3e3e3;--tx:#1a1a1a;--mut:#5d5d5d;--acc:#0067c0;--onacc:#fff;--inp:#fff;--bad:#c42b1c;--r:8px}
+[data-theme=win11] .card,[data-theme=win11] .kpi,[data-theme=win11] .kc{box-shadow:0 1px 2px #0000000d,0 0 0 1px #0000000a}
+[data-theme=win11] #side{background:#eaeaea;border-right:1px solid #dcdcdc}
+[data-theme=win11] header{background:#f3f3f3cc;backdrop-filter:blur(14px)}
+[data-theme=win11] nav button,[data-theme=win11] nav a{background:transparent;border-color:transparent;position:relative}
+[data-theme=win11] nav button:hover,[data-theme=win11] nav a:hover{background:#00000010}
+[data-theme=win11] nav button.on{background:#ffffffb0;color:var(--tx);font-weight:600;border-color:#00000010}
+[data-theme=win11] nav button.on::before{content:"";position:absolute;left:0;top:25%;bottom:25%;width:3px;border-radius:2px;background:var(--acc)}
+#tema{margin-top:6px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 'Segoe UI Variable','Segoe UI',system-ui,sans-serif;padding-bottom:90px}
 header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));z-index:5}
 .top{display:flex;align-items:center;gap:10px}h1{font-size:16px;margin:0;line-height:1.2;flex:1}#who{font-size:12px;color:var(--mut);text-align:right}
@@ -66,6 +75,7 @@ details{margin:8px 0}summary{color:var(--mut);font-size:13px;cursor:pointer}
 </style></head><body>
 <header><div class="top"><button id="burger" aria-label="Abrir menú">☰</button><h1>⚠ Gestión y control de incidencias</h1><span id="who"></span></div></header>
 <aside id="side"><div class="brand">⚠ Gestión y control de incidencias</div>
+<div style="margin:0 0 12px"><label style="margin:0 0 3px">🎨 Entorno</label><select id="tema"></select></div>
 <nav><button data-v="lista" class="on">📋 Lista</button><button data-v="panel">📊 Panel</button><button data-v="equipos">🏭 Equipos</button><button data-v="planos">🗺 Planos</button><button data-v="menciones" id="nmen" hidden>💬 Menciones</button><button data-v="ajustes">⚙ Ajustes</button><div class="sep"></div><a href="ayuda.html" target="_blank" rel="noopener">❓ Ayuda</a></nav></aside>
 <div id="scrim"></div>
 <main id="main"></main>

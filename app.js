@@ -6,7 +6,7 @@ const all=()=>tx('readonly',s=>s.getAll()),put=x=>tx('readwrite',s=>s.put(x)),de
 const metaGet=k=>tx('readonly',s=>s.get(k),'meta'),metaPut=(k,v)=>tx('readwrite',s=>s.put(v,k),'meta'),metaDel=k=>tx('readwrite',s=>s.delete(k),'meta');
 const getDir=()=>metaGet('dir'),setDir=h=>h?metaPut('dir',h):metaDel('dir');
 const DEF={categorias:['Calidad','Seguridad','Equipos','Proceso','Otro'],severidades:['Baja','Media','Alta','Crítica'],estados:['Abierta','En análisis','En resolución','Verificación','Cerrada'],
- avisoDias:2,backupDias:14,tema:'auto',sla:{Baja:30,Media:15,Alta:7,Crítica:2},campos:[],plantillas:[],tarifa:40,empresa:'',firma:'',logo:'',planos:[],lock:null,informe:{freq:'',dest:'',srv:false},miNombre:''};
+ avisoDias:2,backupDias:14,tema:'win11',sla:{Baja:30,Media:15,Alta:7,Crítica:2},campos:[],plantillas:[],tarifa:40,empresa:'',firma:'',logo:'',planos:[],lock:null,informe:{freq:'',dest:'',srv:false},miNombre:''};
 const SHARED=['categorias','severidades','estados','sla','campos','plantillas','tarifa','empresa','firma','logo','planos','informe'];
 let CFG=Object.assign({},DEF,JSON.parse(localStorage.getItem('inc_cfg')||'{}'));
 CFG.informe=Object.assign({freq:'',dest:'',srv:false},CFG.informe);
@@ -42,9 +42,11 @@ function norm(i){
  [['correctiva','Correctiva'],['preventiva','Preventiva'],['verificacion','Verificación']].forEach(([k,t])=>{if(i[k]){i.acciones.push({id:uid(),texto:i[k],tipo:t,resp:'',limite:'',hecha:false})}delete i[k]});
  return i}
 async function load(){const raw=await all();DATA=raw.map(norm).sort((a,b)=>b.num-a.num);for(const i of DATA)if(!i.sid){i.sid=uuid();await put(i)}}
-const TEMAS={auto:'Automático (según el sistema)',azul:'Claro azulado',grisclaro:'Gris claro',grisoscuro:'Gris oscuro',oscuro:'Oscuro'};
-const TCOL={azul:'#e6eef8',grisclaro:'#e9eaec',grisoscuro:'#3b3f45',oscuro:'#202020'};
-function applyTheme(){let t=CFG.tema;if(t==='claro')t='azul';if(!TEMAS[t]||t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'azul':'oscuro';document.documentElement.dataset.theme=t;$('#tc').content=TCOL[t]}
+const TEMAS={auto:'Automático (según el sistema)',win11:'Windows 11',claro:'Claro',grisclaro:'Gris claro',grisoscuro:'Gris oscuro',oscuro:'Oscuro'};
+const TCOL={win11:'#f3f3f3',claro:'#ffffff',grisclaro:'#e9eaec',grisoscuro:'#3b3f45',oscuro:'#202020'};
+const temaCfg=()=>TEMAS[CFG.tema]?CFG.tema:'win11';
+function applyTheme(){let t=temaCfg();if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'win11':'oscuro';document.documentElement.dataset.theme=t;$('#tc').content=TCOL[t];
+ const sl=$('#tema');if(sl){if(!sl.options.length)sl.innerHTML=Object.entries(TEMAS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');sl.value=temaCfg()}}
 // ---- riesgo ----
 const NIVELES=[[4,'Bajo','#16a34a'],[9,'Medio','#ca8a04'],[16,'Alto','#ea580c'],[25,'Crítico','#dc2626']];
 const score=i=>(i.prob||0)*(i.grav||0);
@@ -320,7 +322,7 @@ function vAjustes(){
  <label>Responsable / firma en informes</label><input id="c_fir" value="${esc(CFG.firma)}" ${dis}>
  <label>Logo para informes ${CFG.logo?'(cargado)':''}</label><div class="row"><input type="file" id="c_logo" accept="image/*" ${dis}>${CFG.logo?'<button class="b d" id="c_logoq" style="flex:0 0 auto">Quitar</button>':''}</div>
  <div class="row"><div><label>Avisar con X días de antelación</label><input id="c_dias" type="number" min="0" value="${CFG.avisoDias}"></div><div><label>Recordar copia cada X días</label><input id="c_bk" type="number" min="1" value="${CFG.backupDias}"></div></div>
- <label>Tema</label><select id="c_tema">${Object.entries(TEMAS).map(([k,v])=>`<option value="${k}" ${(CFG.tema==='claro'?'azul':CFG.tema)===k?'selected':''}>${v}</option>`).join('')}</select>
+ <label>Tema</label><select id="c_tema">${Object.entries(TEMAS).map(([k,v])=>`<option value="${k}" ${temaCfg()===k?'selected':''}>${v}</option>`).join('')}</select>
  <div class="row" style="margin-top:12px"><button class="b p" id="gc">Guardar</button><button class="b" id="nt">Activar avisos</button></div></div>
  <div class="card"><b>📧 Informe periódico</b><div class="meta" style="margin:6px 0">Resumen de KPIs, vencidas y carga por responsable. Semanal = últimos 7 días; mensual = mes anterior.</div>
  <div class="row"><div><label>Frecuencia</label><select id="i_f" ${dis}>${[['','Desactivado'],['semanal','Semanal'],['mensual','Mensual']].map(([k,v])=>`<option value="${k}" ${CFG.informe.freq===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
@@ -644,6 +646,7 @@ async function boot(){
  await open();if(!localStorage.getItem('inc_first'))localStorage.setItem('inc_first',today());
  applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',applyTheme);
  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view!=='equipo')history.replaceState(null,'',location.pathname);document.body.classList.remove('menu');render();scrollTo(0,0)});
+ $('#tema').onchange=e=>{CFG.tema=e.target.value;saveCfg();applyTheme();if(view==='ajustes'&&$('#c_tema'))$('#c_tema').value=CFG.tema};
  $('#burger').onclick=()=>document.body.classList.toggle('menu');$('#scrim').onclick=()=>document.body.classList.remove('menu');
  document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
  $('#fab').onclick=menuNueva;
