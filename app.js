@@ -41,7 +41,9 @@ function norm(i){
  [['correctiva','Correctiva'],['preventiva','Preventiva'],['verificacion','Verificación']].forEach(([k,t])=>{if(i[k]){i.acciones.push({id:uid(),texto:i[k],tipo:t,resp:'',limite:'',hecha:false})}delete i[k]});
  return i}
 async function load(){const raw=await all();DATA=raw.map(norm).sort((a,b)=>b.num-a.num);for(const i of DATA)if(!i.sid){i.sid=uuid();await put(i)}}
-function applyTheme(){const t=CFG.tema==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):CFG.tema==='claro'?'light':'dark';document.documentElement.dataset.theme=t;$('#tc').content=t==='light'?'#f1f5f9':'#0f172a'}
+const TEMAS={auto:'Automático (según el sistema)',azul:'Claro azulado',grisclaro:'Gris claro',grisoscuro:'Gris oscuro',oscuro:'Oscuro'};
+const TCOL={azul:'#e6eef8',grisclaro:'#e9eaec',grisoscuro:'#3b3f45',oscuro:'#202020'};
+function applyTheme(){let t=CFG.tema;if(t==='claro')t='azul';if(!TEMAS[t]||t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'azul':'oscuro';document.documentElement.dataset.theme=t;$('#tc').content=TCOL[t]}
 // ---- riesgo ----
 const NIVELES=[[4,'Bajo','#16a34a'],[9,'Medio','#ca8a04'],[16,'Alto','#ea580c'],[25,'Crítico','#dc2626']];
 const score=i=>(i.prob||0)*(i.grav||0);
@@ -203,7 +205,7 @@ function vAjustes(){
  <label>Responsable / firma en informes</label><input id="c_fir" value="${esc(CFG.firma)}" ${dis}>
  <label>Logo para informes ${CFG.logo?'(cargado)':''}</label><div class="row"><input type="file" id="c_logo" accept="image/*" ${dis}>${CFG.logo?'<button class="b d" id="c_logoq" style="flex:0 0 auto">Quitar</button>':''}</div>
  <div class="row"><div><label>Avisar con X días de antelación</label><input id="c_dias" type="number" min="0" value="${CFG.avisoDias}"></div><div><label>Recordar copia cada X días</label><input id="c_bk" type="number" min="1" value="${CFG.backupDias}"></div></div>
- <label>Tema</label><select id="c_tema">${['auto','claro','oscuro'].map(t=>`<option ${CFG.tema===t?'selected':''}>${t}</option>`).join('')}</select>
+ <label>Tema</label><select id="c_tema">${Object.entries(TEMAS).map(([k,v])=>`<option value="${k}" ${(CFG.tema==='claro'?'azul':CFG.tema)===k?'selected':''}>${v}</option>`).join('')}</select>
  <div class="row" style="margin-top:12px"><button class="b p" id="gc">Guardar</button><button class="b" id="nt">Activar avisos</button></div></div>
  <div class="card"><b>Planos</b>${CFG.planos.map((p,k)=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(p.nombre)}</span>${ro?'':`<button class="b d" data-pl="${k}" style="flex:0 0 auto">Borrar</button>`}</div>`).join('')||'<div class="meta">Aún no hay planos.</div>'}
  ${ro?'':'<label>Añadir plano (imagen)</label><input id="pl_n" placeholder="Nombre del plano"><input type="file" id="pl_f" accept="image/*" style="margin-top:6px">'}</div>
