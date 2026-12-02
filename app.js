@@ -509,7 +509,9 @@ function avisos(){if(!('Notification' in window)||Notification.permission!=='gra
 async function boot(){
  await open();if(!localStorage.getItem('inc_first'))localStorage.setItem('inc_first',today());
  applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',applyTheme);
- document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view!=='equipo')history.replaceState(null,'',location.pathname);render()});
+ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view!=='equipo')history.replaceState(null,'',location.pathname);document.body.classList.remove('menu');render();scrollTo(0,0)});
+ $('#burger').onclick=()=>document.body.classList.toggle('menu');$('#scrim').onclick=()=>document.body.classList.remove('menu');
+ document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
  $('#fab').onclick=menuNueva;
  const mn=$('#main'),isF=e=>[...(e.dataTransfer?.types||[])].includes('Files');
  mn.addEventListener('dragover',e=>{if(view==='lista'&&canEdit()&&isF(e)){e.preventDefault();mn.classList.add('hot')}});mn.addEventListener('dragleave',()=>mn.classList.remove('hot'));
