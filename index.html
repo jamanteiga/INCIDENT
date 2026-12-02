@@ -20,6 +20,7 @@ header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--
 nav{display:flex;flex-direction:column;gap:6px}
 nav button,nav a{display:block;width:100%;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--line);padding:11px 12px;border-radius:6px;font:inherit;text-decoration:none}
 nav button.on{color:var(--onacc);background:var(--acc);border-color:var(--acc);font-weight:600}
+nav button[hidden]{display:none}
 nav .sep{height:1px;background:var(--line);margin:8px 0}
 #scrim{display:none;position:fixed;inset:0;background:#0009;z-index:29}
 body.menu #side{transform:none}body.menu #scrim{display:block}
@@ -65,7 +66,7 @@ details{margin:8px 0}summary{color:var(--mut);font-size:13px;cursor:pointer}
 </style></head><body>
 <header><div class="top"><button id="burger" aria-label="Abrir menú">☰</button><h1>⚠ Gestión y control de incidencias</h1><span id="who"></span></div></header>
 <aside id="side"><div class="brand">⚠ Gestión y control de incidencias</div>
-<nav><button data-v="lista" class="on">📋 Lista</button><button data-v="panel">📊 Panel</button><button data-v="equipos">🏭 Equipos</button><button data-v="planos">🗺 Planos</button><button data-v="ajustes">⚙ Ajustes</button><div class="sep"></div><a href="ayuda.html" target="_blank" rel="noopener">❓ Ayuda</a></nav></aside>
+<nav><button data-v="lista" class="on">📋 Lista</button><button data-v="panel">📊 Panel</button><button data-v="equipos">🏭 Equipos</button><button data-v="planos">🗺 Planos</button><button data-v="menciones" id="nmen" hidden>💬 Menciones</button><button data-v="ajustes">⚙ Ajustes</button><div class="sep"></div><a href="ayuda.html" target="_blank" rel="noopener">❓ Ayuda</a></nav></aside>
 <div id="scrim"></div>
 <main id="main"></main>
 <button class="fab" id="fab">+</button>
@@ -73,5 +74,7 @@ details{margin:8px 0}summary{color:var(--mut);font-size:13px;cursor:pointer}
 <script src="qr.js"></script>
 <script src="eml.js"></script>
 <script src="sync.js"></script>
+<script src="importar.js"></script>
+<script src="informe.js"></script>
 <script src="app.js"></script>
 </body></html>

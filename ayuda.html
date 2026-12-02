@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ayuda · Gestión y control de incidencias</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--tx:#e2e8f0;--mut:#94a3b8;--acc:#f59e0b;--code:#0b1220}
+@media(prefers-color-scheme:light){:root{--bg:#f8fafc;--card:#fff;--line:#cbd5e1;--tx:#0f172a;--mut:#475569;--code:#f1f5f9}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;display:flex;gap:32px;padding:20px}
+aside{width:240px;flex:none;position:sticky;top:20px;align-self:flex-start;max-height:calc(100vh - 40px);overflow:auto;font-size:14px}
+aside b{color:var(--acc);display:block;margin-bottom:8px}aside a{display:block;color:var(--mut);text-decoration:none;padding:4px 8px;border-left:2px solid var(--line)}aside a:hover{color:var(--tx);border-color:var(--acc)}
+main{flex:1;min-width:0}
+h1{font-size:26px;margin:0 0 4px}h1+p{color:var(--mut);margin-top:0}
+h2{font-size:21px;margin:38px 0 8px;padding-top:6px;border-top:1px solid var(--line);color:var(--acc)}h3{font-size:16px;margin:20px 0 4px}
+p,li{color:var(--tx)}ul,ol{padding-left:22px}li{margin:3px 0}
+code,kbd{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.tip{border-left:4px solid var(--acc)}.warn{border-left:4px solid #ef4444}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--card)}
+.back{display:inline-block;margin-bottom:14px;color:var(--acc);text-decoration:none;font-size:14px}
+@media(max-width:800px){.wrap{display:block;padding:14px}aside{position:static;width:auto;max-height:none;margin-bottom:20px;border:1px solid var(--line);border-radius:10px;padding:10px}}
+@media print{aside,.back{display:none}.wrap{display:block}body{background:#fff;color:#000}h2{color:#b45309}}
+</style></head><body><div class="wrap">
+<aside><b>Contenido</b>
+<a href="#inicio">1. Primeros pasos</a><a href="#menu">2. El menú lateral</a><a href="#nueva">3. Crear una incidencia</a><a href="#ciclo">4. Estados y cierre</a><a href="#lista">5. Lista y tablero</a>
+<a href="#email">6. Importar: email, Excel, CSV</a><a href="#captura">7. Captura rápida y voz</a><a href="#docs">8. Documentos y carpeta</a><a href="#analisis">9. Riesgo y causa raíz</a>
+<a href="#parecidas">10. Incidencias parecidas</a><a href="#informes">11. Informes y exportar</a><a href="#equipos">12. Equipos y QR</a><a href="#planos">13. Planos</a><a href="#panel">14. Panel</a>
+<a href="#avisos">15. Avisos y calendario</a><a href="#ajustes">16. Ajustes</a><a href="#multi">17. Multiusuario</a><a href="#seguridad">18. Seguridad e integridad</a><a href="#copias">19. Copias de seguridad</a>
+<a href="#dispositivos">20. Móvil y ordenador</a><a href="#problemas">21. Problemas frecuentes</a><a href="#glosario">22. Glosario</a></aside>
+<main>
+<a class="back" href="./">← Volver a la app</a>
+<h1>Ayuda · Gestión y control de incidencias</h1>
+<p>Guía de uso de la aplicación. Puedes imprimirla o guardarla como PDF desde el navegador.</p>
+
+<h2 id="inicio">1. Primeros pasos</h2>
+<p>La app registra incidencias, controla su resolución con acciones y fechas, y genera informes. Funciona <b>sin conexión</b> y, por defecto, guarda los datos <b>en tu propio dispositivo</b> (nadie más los ve). Si quieres trabajar en equipo, activa el <a href="#multi" style="color:var(--acc)">modo multiusuario</a>.</p>
+<h3>Instalarla como app</h3>
+<ul><li><b>iPhone / iPad (Safari):</b> <code>Compartir → Añadir a pantalla de inicio</code>.</li>
+<li><b>Ordenador (Chrome / Edge):</b> icono de instalar en la barra de direcciones, o <code>Menú ⋮ → Instalar…</code>.</li></ul>
+<div class="box tip"><b>Recomendado la primera vez:</b> ve a <code>Ajustes</code> y revisa categorías, severidades, estados y plazos; pon el nombre de tu empresa y tu logo para los informes.</div>
+
+<h2 id="menu">2. El menú lateral</h2>
+<p>En el ordenador el menú está siempre visible a la izquierda. En el móvil se abre con el botón <kbd>☰</kbd> de la esquina superior izquierda y se cierra al elegir una opción o tocar fuera.</p>
+<table><tr><th>Opción</th><th>Para qué sirve</th></tr>
+<tr><td>💬 Menciones</td><td>Solo en multiusuario: comentarios donde te mencionan.</td></tr>
+<tr><td>📋 Lista</td><td>Ver, buscar y filtrar incidencias; tablero Kanban; exportar e importar. Aquí se pulsa <kbd>+</kbd> para crear una nueva.</td></tr>
+<tr><td>📊 Panel</td><td>Indicadores, matriz de riesgo, costes y recurrencias.</td></tr>
+<tr><td>🏭 Equipos</td><td>Historial por equipo, MTBF/MTTR y etiquetas QR.</td></tr>
+<tr><td>🗺 Planos</td><td>Mapa con las incidencias abiertas marcadas sobre un plano.</td></tr>
+<tr><td>⚙ Ajustes</td><td>Configuración, plantillas, carpeta de documentos, acceso, copias y multiusuario.</td></tr>
+<tr><td>❓ Ayuda</td><td>Esta guía (se abre en otra pestaña).</td></tr></table>
+
+<h2 id="nueva">3. Crear una incidencia</h2>
+<p>En <code>Lista</code>, pulsa el botón redondo <kbd>+</kbd>. Puedes empezar <b>en blanco</b>, con <b>captura rápida</b>, <b>desde un email</b> o <b>desde una plantilla</b>.</p>
+<table><tr><th>Campo</th><th>Notas</th></tr>
+<tr><td>Título *</td><td>Obligatorio.</td></tr>
+<tr><td>Categoría · Severidad</td><td>Listas configurables en Ajustes. Al elegir la severidad se propone la fecha límite según el plazo configurado (p. ej. Crítica = 2 días). Puedes cambiar la fecha a mano.</td></tr>
+<tr><td>Estado · Fecha límite</td><td>Ver <a href="#ciclo" style="color:var(--acc)">Estados y cierre</a>.</td></tr>
+<tr><td>Ubicación / equipo</td><td>Escribe siempre el equipo con el <b>mismo nombre</b> (la app sugiere los ya usados). De este campo salen la pestaña Equipos, los QR y las recurrencias.</td></tr>
+<tr><td>Responsable · Reportado por</td><td>Texto libre (en modo multiusuario se sugieren los usuarios).</td></tr>
+<tr><td>Etiquetas</td><td>Separadas por comas; sirven para buscar.</td></tr>
+<tr><td>Campos personalizados</td><td>Los que definas en Ajustes (texto, número, fecha o lista).</td></tr>
+<tr><td>Riesgo</td><td>Toca una celda de la matriz. Ver <a href="#analisis" style="color:var(--acc)">Riesgo y causa raíz</a>.</td></tr>
+<tr><td>Horas y costes</td><td>Horas dedicadas y materiales/otros (€). Coste total = horas × tarifa + materiales.</td></tr>
+<tr><td>Ubicación en plano</td><td>Elige un plano y pulsa <kbd>📍 Marcar</kbd>, luego toca el punto exacto.</td></tr>
+<tr><td>Fotos</td><td>Se reducen automáticamente. El botón <kbd>✎</kbd> de cada foto permite dibujar encima (5 colores y deshacer).</td></tr>
+<tr><td>Acciones</td><td>Cada una con tipo (<i>Contención, Correctiva, Preventiva, Verificación</i>), responsable, fecha propia y casilla «Hecha».</td></tr>
+<tr><td>Comentarios</td><td>Conversación de la incidencia, separada del seguimiento. Escribe <code>@</code> para mencionar a alguien (aparecen sugerencias). El comentario se guarda con la incidencia; si dejas texto sin pulsar «Comentar», se añade al guardar.</td></tr>
+<tr><td>Seguimiento</td><td>Historial automático de cambios de estado y notas con fecha y autor.</td></tr></table>
+<p>Al final de la ficha: <b>Guardar</b>, <b>Cancelar</b>, y para incidencias ya guardadas: <b>PDF</b>, <b>Informe 8D</b>, <b>Compartir</b>, <b>Duplicar</b>, <b>Plantilla</b> y <b>Borrar</b>.</p>
+<div class="box tip"><b>Plantilla:</b> guarda una incidencia tipo (categoría, severidad, acciones…) para reutilizarla desde <kbd>+</kbd> → «Desde plantilla». Se gestionan en Ajustes.<br><b>Duplicar:</b> crea una copia nueva con las acciones sin completar.</div>
+
+<h2 id="ciclo">4. Estados y cierre</h2>
+<p>Por defecto: <code>Abierta → En análisis → En resolución → Verificación → Cerrada</code>. Puedes cambiarlos en Ajustes; <b>el último estado de la lista se considera «cerrada»</b>.</p>
+<ul><li>Al cerrar, la app guarda la fecha de cierre; si hay <b>acciones sin completar</b> te pregunta antes.</li>
+<li>Una incidencia abierta con la fecha límite pasada aparece como <b class="late" style="color:#ef4444">vencida</b>; igual las acciones vencidas.</li>
+<li>Si reabres una incidencia (cambias a un estado no cerrado), se borra su fecha de cierre.</li></ul>
+
+<h2 id="lista">5. Lista y tablero</h2>
+<ul><li><b>Búsqueda</b> por título, descripción, código, equipo y etiquetas.</li>
+<li><b>Filtros</b> por categoría, estado, «Abiertas / Todas» y fechas de creación (dentro de <i>Exportar, importar y fechas</i>).</li>
+<li><b>Lista | Tablero:</b> el tablero muestra una columna por estado. En el ordenador arrastra las tarjetas entre columnas; en el móvil usa los botones <kbd>◀</kbd> <kbd>▶</kbd>.</li>
+<li><b>Vistas</b> (selector «Vistas…»): <i>📌 Mis incidencias</i>, <i>⏰ Vencidas</i>, <i>📅 Vencen esta semana</i> (incidencias o acciones) y <i>🔓 Abiertas</i>. Con <b>💾 Guardar vista actual</b> guardas la combinación de filtros que tengas (búsqueda, categoría, estado, responsable, fechas…) con el nombre que quieras; aparece en «Mis vistas» y se borra con 🗑. Las vistas son personales de cada dispositivo. «Mis incidencias» usa tu nombre de usuario (o te lo pregunta la primera vez en modo local).</li>
+<li>El filtro <b>Todos los responsables</b> limita la lista a las incidencias de una persona.</li>
+<li>Cada tarjeta muestra severidad, estado, riesgo (R), fecha límite, acciones hechas (✔ 2/5), fotos, adjuntos y etiquetas. El símbolo <kbd>☁↑</kbd> indica cambios pendientes de sincronizar (multiusuario).</li></ul>
+
+<h2 id="email">6. Importar: email, Excel y CSV</h2>
+<p>Convierte un correo en una incidencia sin copiar nada a mano:</p>
+<ol><li><b>Arrastra</b> un archivo <code>.eml</code> sobre la Lista (borde punteado), o usa <code>Lista → Exportar, importar y fechas → ✉ Importar email</code>, o <kbd>+</kbd> → «Desde un email».</li>
+<li>Se abre una ficha con el <b>asunto</b> como título, el <b>cuerpo</b> como descripción y el <b>remitente</b> como «Reportado por». El email y sus <b>adjuntos</b> quedan preparados para guardarse con la incidencia.</li>
+<li>Revisa, completa el equipo y pulsa <b>Guardar</b>.</li></ol>
+<div class="box warn">Los archivos <code>.msg</code> (Outlook) se guardan como documento pero <b>no se leen</b>: la incidencia se crea con el nombre del archivo. Para que se rellene sola, guarda el correo como <code>.eml</code>. Arrastrar directamente desde Outlook de escritorio puede no funcionar; guárdalo antes como archivo.</div>
+
+<h3>Importación masiva desde Excel o CSV</h3>
+<p>Sirve para migrar tu histórico. <code>Lista → Exportar, importar y fechas → 📥 Importar Excel/CSV</code> (o arrastra el archivo sobre la Lista). Admite <code>.xlsx</code>, <code>.csv</code> y <code>.tsv</code>.</p>
+<ol><li>La <b>primera fila</b> debe ser la cabecera. Se reconocen nombres habituales: <i>Título/Asunto/Incidencia</i>, <i>Descripción</i>, <i>Categoría</i>, <i>Severidad/Prioridad</i>, <i>Estado</i>, <i>Equipo/Ubicación</i>, <i>Responsable</i>, <i>Reportado por</i>, <i>Etiquetas</i>, <i>Creada/Fecha</i>, <i>Límite</i>, <i>Cerrada</i>, <i>Causa raíz</i>, <i>Horas</i>, <i>Coste</i>, <i>Código</i> y las columnas de tus campos personalizados.</li>
+<li>Antes de importar verás un resumen: filas detectadas, columnas reconocidas e ignoradas, y avisos (por ejemplo una severidad que no existe).</li>
+<li>Las fechas pueden estar como <code>2026-12-01</code>, <code>01/12/2026</code> o como fecha de Excel. Los estados que contienen «cerrada/resuelta» se tratan como cerrados.</li>
+<li>Si el archivo trae <b>Código</b> (p. ej. <code>INC-0007</code>), se conserva ese número; si ya existe, puedes <b>omitir las duplicadas</b>. Así puedes reimportar un Excel exportado desde la propia app sin duplicar nada.</li>
+<li>Las categorías nuevas se añaden a la configuración (en multiusuario, solo si eres administrador). La plantilla CSV de ejemplo se descarga desde el mismo resumen.</li></ol>
+<div class="box tip">Los archivos <code>.xls</code> antiguos no se leen: guárdalos como <code>.xlsx</code> o CSV.</div>
+
+<h2 id="captura">7. Captura rápida y dictado por voz</h2>
+<ul><li><b>⚡ Captura rápida</b> (<kbd>+</kbd> → «Captura rápida»): equipo, texto y una foto hecha en el momento con la cámara. Crea la incidencia en un paso, con plazo según la severidad por defecto. Ideal en planta.</li>
+<li><b>🎤 Dictado:</b> los botones de micrófono junto a la descripción, la causa raíz, las notas y la captura rápida transcriben tu voz (español). Pulsa de nuevo (⏹) para parar. Requiere un navegador compatible (Chrome, Edge, Safari) y suele necesitar conexión.</li></ul>
+
+<h2 id="docs">8. Documentos, emails y carpeta física</h2>
+<p>En la ficha, la zona <b>«Documentación y emails»</b> admite arrastrar archivos (PDF, correos, planos…) o pulsar para elegirlos. Quedan en cola y <b>se guardan al pulsar Guardar</b>.</p>
+<ul><li><b>Con carpeta configurada</b> (<code>Ajustes → Carpeta de documentación → Elegir carpeta</code>): cada incidencia guarda sus archivos en una subcarpeta <code>INC-0001</code>, <code>INC-0002</code>… Si el nombre ya existe, se guarda como <code>informe (2).pdf</code>. Los caracteres no permitidos por Windows/OneDrive se cambian por «_».</li>
+<li><b>Sin carpeta:</b> se guardan dentro de la app (máx. 4 MB por archivo).</li>
+<li>Pulsa un documento para abrirlo; con <kbd>×</kbd> lo quitas (te pregunta si también borrarlo de la carpeta).</li>
+<li>Los correos <code>.eml</code> muestran asunto, remitente y fecha.</li></ul>
+<div class="box"><b>Carpeta en OneDrive:</b> elige una subcarpeta de OneDrive (p. ej. <code>OneDrive/Incidencias</code>) y OneDrive la sincroniza solo. Solo funciona en <b>Chrome o Edge de escritorio</b>; Chrome pedirá confirmar el permiso al reabrir (elige «Permitir en cada visita»). No se pueden elegir carpetas raíz como Escritorio o Descargas.</div>
+
+<h2 id="analisis">9. Riesgo y causa raíz</h2>
+<h3>Matriz de riesgo (5 × 5)</h3>
+<p>Toca la celda que corresponda a <b>Probabilidad</b> (P1–P5, horizontal) y <b>Gravedad</b> (G1–G5, vertical). El riesgo es P × G:</p>
+<table><tr><th>Puntuación</th><th>Nivel</th></tr><tr><td>1–4</td><td>Bajo (verde)</td></tr><tr><td>5–9</td><td>Medio (amarillo)</td></tr><tr><td>10–16</td><td>Alto (naranja)</td></tr><tr><td>17–25</td><td>Crítico (rojo)</td></tr></table>
+<p>La severidad y la fecha límite se ajustan sugeridas al nivel; puedes cambiarlas después.</p>
+<h3>5 porqués e Ishikawa</h3>
+<p>En <b>«Análisis de causa raíz»</b> rellena la cadena de «¿Por qué?» y, si quieres, las causas posibles por categoría 6M (Mano de obra, Método, Máquina, Material, Medio ambiente, Medición), una por línea. Después escribe la <b>causa raíz (conclusión)</b>. Todo sale en el PDF y en el informe 8D, con el diagrama de espina de pez dibujado.</p>
+
+<h2 id="parecidas">10. Incidencias parecidas (lecciones aprendidas)</h2>
+<p>Mientras escribes título, descripción o equipo, aparece un recuadro azul <b>«💡 Incidencias parecidas»</b> con las más similares ya registradas, su causa y sus acciones. Pulsa <b>«Reutilizar causa y acciones»</b> para copiarlas (las acciones se copian sin completar). Se calcula en tu dispositivo; no se envía nada fuera.</p>
+<p>Además, al guardar una incidencia nueva, la app avisa si ya hay otras de <b>la misma categoría y equipo en los últimos 90 días</b>.</p>
+
+<h2 id="informes">11. Informes y exportaciones</h2>
+<table><tr><th>Qué</th><th>Dónde</th><th>Notas</th></tr>
+<tr><td>Informe periódico</td><td>Ajustes → Informe periódico</td><td>Resumen semanal (últimos 7 días) o mensual (mes anterior): creadas, cerradas, vencidas, acciones vencidas, coste, equipos con más fallos y carga por responsable. <b>Vista previa / PDF</b> o <b>Preparar email</b> (descarga el Excel y abre tu correo con el texto y los destinatarios). Cuando toca, la Lista muestra un recordatorio. Para envío realmente automático, ver más abajo.</td></tr>
+<tr><td>PDF de una incidencia</td><td>Ficha → <b>PDF</b></td><td>Abre el diálogo de impresión: elige «Guardar como PDF». Incluye logo, riesgo, costes, análisis, acciones, fotos y seguimiento.</td></tr>
+<tr><td>Informe 8D</td><td>Ficha → <b>Informe 8D</b></td><td>D1 equipo · D2 problema · D3 contención · D4 causa raíz · D5 correctivas · D6 verificación · D7 prevención · D8 cierre y firmas.</td></tr>
+<tr><td>Informe global</td><td>Lista → Exportar… → <b>Informe PDF</b></td><td>Resumen y tabla de las incidencias que estés viendo (respeta filtros).</td></tr>
+<tr><td>Excel</td><td>Lista → Exportar… → <b>Excel</b></td><td>Archivo <code>.xlsx</code> con hojas «Incidencias» y «Acciones» (respeta filtros). Desde Ajustes exporta todo.</td></tr>
+<tr><td>Compartir</td><td>Ficha → <b>Compartir</b></td><td>Resumen en texto y hasta 5 fotos mediante el menú de compartir del móvil.</td></tr></table>
+<div class="box"><b>Envío automático por servidor:</b> con Supabase puedes desplegar la función <code>informe</code> y programarla; el informe llega por email cada semana o mes aunque nadie abra la app. Los pasos (Resend, CLI de Supabase y <code>informe_cron.sql</code>) están en <code>LEEME.md</code>. Después marca «Envío automático desde el servidor» en Ajustes para ocultar el recordatorio.</div>
+<div class="box warn">Si no se abre el informe, el navegador está bloqueando la ventana emergente: permítela para este sitio.</div>
+
+<h2 id="equipos">12. Equipos y etiquetas QR</h2>
+<p>La pestaña <b>🏭 Equipos</b> agrupa las incidencias por el campo «Ubicación / equipo». Al abrir un equipo ves:</p>
+<ul><li><b>Incidencias</b> totales y abiertas.</li><li><b>MTBF</b>: días medios entre fallos (entre las fechas de creación de incidencias consecutivas del equipo).</li><li><b>MTTR</b>: días medios hasta resolver.</li><li>Reparto por categoría, coste acumulado y el historial completo.</li></ul>
+<h3>Etiquetas QR</h3>
+<ol><li>Pulsa <b>🏷 Etiqueta QR</b> en un equipo (o «Etiquetas QR de todos» en la lista de equipos).</li><li>Se abre una hoja con los QR; imprímela y pega cada etiqueta en su máquina.</li><li>Al escanear con el móvil, la app abre <b>el historial de ese equipo</b> con el botón «+ Nueva incidencia en este equipo» ya rellenado.</li></ol>
+<div class="box warn">Los QR apuntan a la dirección web de la app, así que ésta debe estar <b>publicada</b> (por ejemplo en GitHub Pages). Si la abres desde un archivo local, el QR no funcionará.</div>
+
+<h2 id="planos">13. Planos</h2>
+<ol><li><code>Ajustes → Planos</code>: escribe un nombre y sube una imagen del plano (foto, captura o plano exportado a imagen).</li><li>En la ficha de una incidencia: elige el plano, pulsa <b>📍 Marcar</b> y toca el lugar. <b>Aplicar</b> para confirmar.</li><li>En <b>🗺 Planos</b> se ven todas las incidencias <b>abiertas</b> marcadas; el color indica el riesgo y el número es el final del código. Toca una chincheta para abrir la incidencia.</li></ol>
+
+<h2 id="panel">14. Panel</h2>
+<ul><li>Abiertas, vencidas, cerradas, días medios de cierre, acciones vencidas y <b>coste de no calidad</b>.</li><li><b>Matriz de riesgo</b> con el número de incidencias abiertas en cada celda.</li><li>Gráficos por estado, categoría, severidad, coste y evolución mensual (creadas / cerradas).</li><li><b>Recurrencias</b> de los últimos 90 días (misma categoría y equipo, 2 o más veces).</li></ul>
+
+<h2 id="avisos">15. Avisos y calendario</h2>
+<ul><li><b>Avisos de la app:</b> <code>Ajustes → Activar avisos</code>. La app avisa de incidencias y acciones vencidas o próximas a vencer (los días de antelación se configuran) al abrirla y cada 10 minutos si está abierta. No avisa con la app cerrada.</li>
+<li><b>Calendario (recomendado para avisos reales):</b> <code>Lista → Exportar… → 📅 Calendario</code> descarga un archivo <code>.ics</code>. Ábrelo en el móvil o el ordenador y añádelo al calendario: cada fecha límite de incidencia o acción abierta se crea como evento de día completo con <b>dos alarmas</b> (a las 9:00 del día anterior y a las 9:00 del propio día). Vuelve a exportarlo cuando cambien fechas: los eventos se actualizan, no se duplican.</li></ul>
+
+<h2 id="ajustes">16. Ajustes</h2>
+<table><tr><th>Apartado</th><th>Qué configura</th></tr>
+<tr><td>Categorías, severidades, estados</td><td>Una por línea. Severidades de menor a mayor; el último estado es «cerrada».</td></tr>
+<tr><td>Plazo por severidad</td><td>Formato <code>Alta=7</code> (días). Rellena la fecha límite automáticamente.</td></tr>
+<tr><td>Campos personalizados</td><td>Formato <code>Nombre|tipo|opciones</code>. Tipos: <code>texto</code>, <code>numero</code>, <code>fecha</code>, <code>lista</code>. Ejemplo: <code>Turno|lista|Mañana,Tarde,Noche</code>.</td></tr>
+<tr><td>Tarifa, empresa, firma, logo</td><td>Para costes e informes (cabecera con logo y bloque de firmas del 8D).</td></tr>
+<tr><td>Antelación de avisos · recordatorio de copia</td><td>Días. Local a este dispositivo.</td></tr>
+<tr><td>Tema</td><td>Automático, Claro azulado, Gris claro, Gris oscuro u Oscuro (estilo Windows 11). Es personal de cada dispositivo.</td></tr>
+<tr><td>Planos · Plantillas</td><td>Añadir y borrar.</td></tr>
+<tr><td>Carpeta de documentación</td><td>Ver apartado 8.</td></tr>
+<tr><td>Acceso con usuario y contraseña</td><td>Ver apartado 18.</td></tr>
+<tr><td>Datos</td><td>Excel de todo, copia JSON y restauración.</td></tr></table>
+<p>Pulsa <b>Guardar</b> para aplicar los cambios.</p>
+
+<h2 id="multi">17. Modo multiusuario (opcional)</h2>
+<p>Permite que varias personas compartan las incidencias con usuario y contraseña. Usa Supabase (gratuito). Los pasos de preparación están en el archivo <code>LEEME.md</code>: crear el proyecto, ejecutar <code>schema.sql</code>, desactivar el registro libre y crear los usuarios.</p>
+<ol><li><code>Ajustes → Modo multiusuario</code>: pega la <b>URL del proyecto</b> y la clave <b>anon public</b> → <b>Activar</b>.</li><li>Inicia sesión con tu correo y contraseña. Tus datos locales <b>no se pierden</b>: en Ajustes aparece «Subir al servidor».</li><li>El administrador gestiona nombre y rol de cada usuario en <code>Ajustes → Usuarios</code>. Los usuarios nuevos se crean en Supabase (<code>Authentication → Users → Add user</code>).</li></ol>
+<table><tr><th>Rol</th><th>Puede</th></tr><tr><td>ADMIN</td><td>Todo: crear, editar, borrar, cambiar la configuración compartida y gestionar usuarios.</td></tr><tr><td>USUARIO</td><td>Crear y editar incidencias.</td></tr><tr><td>VISOR</td><td>Solo ver (fichas en solo lectura, sin botón +).</td></tr></table>
+<ul><li><b>Sin conexión:</b> puedes seguir trabajando; los cambios quedan marcados con <kbd>☁↑</kbd> y se envían al volver la conexión.</li>
+<li><b>Dos personas editan lo mismo:</b> la segunda en guardar recibe un aviso y elige entre sobrescribir o quedarse con la versión del servidor.</li>
+<li><b>Numeración:</b> si dos personas crean a la vez, el servidor asigna números distintos sin duplicados.</li>
+<li>Categorías, estados, plantillas, logo y planos son <b>compartidos</b> (solo el ADMIN los cambia). Tema y avisos son personales.</li>
+<li><b>💬 Menciones</b> (menú lateral, solo en multiusuario): lista los comentarios donde alguien te ha mencionado con <code>@tu nombre</code>. Muestra un contador de nuevos, también en el botón ☰ en el móvil; al abrir la incidencia se marca como leída. Con los avisos activados también recibes una notificación al abrir la app. El aviso llega cuando el autor guarda la incidencia y tú sincronizas (cada minuto con la app abierta).</li>
+<li><b>Sincronizar ahora</b>, <b>Cerrar sesión</b> y <b>Desactivar</b> están en la misma tarjeta de Ajustes.</li></ul>
+
+<h2 id="seguridad">18. Seguridad e integridad</h2>
+<ul><li><b>Bloqueo local</b> (<code>Ajustes → Acceso con usuario y contraseña</code>, solo en modo local): pide usuario y contraseña al abrir la app. Es una puerta de acceso, <b>no cifra</b> los datos. Para quitarlo necesitas la contraseña. Si la olvidas, borrar los datos del sitio en el navegador elimina también el bloqueo (y los datos: haz copias).</li>
+<li><b>Multiusuario:</b> los datos solo son accesibles con una cuenta; los permisos los aplica el servidor según el rol.</li>
+<li><b>🔒 Integridad del seguimiento:</b> cada nota o cambio de estado se sella con una huella encadenada. El botón <b>«Verificar integridad del seguimiento»</b> de la ficha comprueba que nadie ha alterado ni borrado entradas. Útil para auditorías (p. ej. ISO 9001).</li></ul>
+
+<h2 id="copias">19. Copias de seguridad</h2>
+<ul><li><code>Ajustes → Datos → Copia JSON</code> descarga todo (incidencias, configuración y planos en modo local). La app te recuerda hacerla cada cierto número de días.</li>
+<li><b>Restaurar:</b> en el mismo apartado, elige el archivo JSON. <b>Sustituye todos los datos actuales.</b></li>
+<li>La copia incluye los documentos guardados dentro de la app, pero <b>no los archivos que están en la carpeta del ordenador</b> (solo su nombre y ruta): esos se respaldan con la propia carpeta/OneDrive.</li>
+<li>En modo multiusuario, los datos ya están en el servidor; la copia JSON sigue siendo una buena práctica.</li></ul>
+
+<h2 id="dispositivos">20. Móvil y ordenador: qué funciona dónde</h2>
+<table><tr><th>Función</th><th>iPhone / iPad</th><th>Ordenador Chrome/Edge</th></tr>
+<tr><td>Registro, fotos, informes, Excel, panel, equipos, planos</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Captura rápida con cámara</td><td>Sí</td><td>Con webcam o elegir foto</td></tr>
+<tr><td>Escanear QR</td><td>Con la cámara del móvil</td><td>—</td></tr>
+<tr><td>Guardar documentos en carpeta (OneDrive)</td><td>No (se guardan en la app)</td><td>Sí</td></tr>
+<tr><td>Arrastrar emails y archivos</td><td>Elegir archivo</td><td>Sí</td></tr>
+<tr><td>Arrastrar tarjetas del tablero</td><td>Usar ◀ ▶</td><td>Sí</td></tr>
+<tr><td>Calendario .ics con alarmas</td><td>Sí (se añade al Calendario)</td><td>Sí</td></tr>
+<tr><td>Dictado por voz</td><td>Sí (según versión)</td><td>Sí</td></tr></table>
+
+<h2 id="problemas">21. Problemas frecuentes</h2>
+<table><tr><th>Problema</th><th>Solución</th></tr>
+<tr><td>No se abre el PDF / informe</td><td>Permite las ventanas emergentes para el sitio.</td></tr>
+<tr><td>Pide permiso de carpeta cada vez</td><td>En el aviso de Chrome elige «Permitir en cada visita». Instala la app (<code>Instalar…</code>).</td></tr>
+<tr><td>No puedo elegir la carpeta</td><td>Usa Chrome/Edge de escritorio y una <b>subcarpeta</b> (no Escritorio, Documentos ni Descargas directamente).</td></tr>
+<tr><td>El QR no abre la app</td><td>La app debe estar publicada en internet (GitHub Pages), no abierta desde un archivo.</td></tr>
+<tr><td>No salen los avisos</td><td>Actívalos en Ajustes y acepta el permiso del navegador. Para avisos con la app cerrada usa el calendario .ics.</td></tr>
+<tr><td>El dictado no funciona</td><td>Permite el micrófono y comprueba la conexión; prueba con Chrome, Edge o Safari actualizados.</td></tr>
+<tr><td>No veo los cambios de una versión nueva</td><td>Cierra y vuelve a abrir la app; si persiste, recarga forzada (<kbd>Ctrl</kbd>+<kbd>F5</kbd>).</td></tr>
+<tr><td>(Multiusuario) «Correo o contraseña incorrectos»</td><td>Comprueba el usuario en Supabase → Authentication → Users. Si el servidor no responde verás «Sin conexión».</td></tr>
+<tr><td>(Multiusuario) No puedo crear o editar</td><td>Tu rol es VISOR; pide al administrador que lo cambie.</td></tr>
+<tr><td>Se me cerró el navegador con una incidencia a medias</td><td>Lo no guardado se pierde: pulsa Guardar con frecuencia en fichas largas.</td></tr></table>
+
+<h2 id="glosario">22. Glosario</h2>
+<table><tr><th>Término</th><th>Significado</th></tr>
+<tr><td>MTBF</td><td>Tiempo medio entre fallos de un equipo.</td></tr><tr><td>MTTR</td><td>Tiempo medio de reparación o resolución.</td></tr>
+<tr><td>8D</td><td>Método de 8 disciplinas para resolver problemas y reportarlos a cliente.</td></tr>
+<tr><td>Ishikawa (6M)</td><td>Diagrama causa-efecto (espina de pez) por Mano de obra, Método, Máquina, Material, Medio ambiente y Medición.</td></tr>
+<tr><td>5 porqués</td><td>Técnica de preguntar «¿por qué?» cinco veces para llegar a la causa raíz.</td></tr>
+<tr><td>Acción de contención</td><td>Medida inmediata para limitar el daño mientras se busca la causa.</td></tr>
+<tr><td>Acción correctiva / preventiva</td><td>Elimina la causa de lo ocurrido / evita que ocurra en otros casos.</td></tr>
+<tr><td>Coste de no calidad</td><td>Coste de horas y materiales provocado por las incidencias.</td></tr>
+<tr><td>SLA / plazo</td><td>Días máximos para resolver según la severidad.</td></tr>
+<tr><td>PWA</td><td>Aplicación web instalable que funciona sin conexión.</td></tr></table>
+<p style="color:var(--mut);margin-top:30px;font-size:13px">Versión de la ayuda: diciembre 2026 (incluye menciones, vistas, importación e informe periódico).</p>
+</main></div></body></html>

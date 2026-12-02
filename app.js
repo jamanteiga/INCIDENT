@@ -6,9 +6,10 @@ const all=()=>tx('readonly',s=>s.getAll()),put=x=>tx('readwrite',s=>s.put(x)),de
 const metaGet=k=>tx('readonly',s=>s.get(k),'meta'),metaPut=(k,v)=>tx('readwrite',s=>s.put(v,k),'meta'),metaDel=k=>tx('readwrite',s=>s.delete(k),'meta');
 const getDir=()=>metaGet('dir'),setDir=h=>h?metaPut('dir',h):metaDel('dir');
 const DEF={categorias:['Calidad','Seguridad','Equipos','Proceso','Otro'],severidades:['Baja','Media','Alta','Crítica'],estados:['Abierta','En análisis','En resolución','Verificación','Cerrada'],
- avisoDias:2,backupDias:14,tema:'auto',sla:{Baja:30,Media:15,Alta:7,Crítica:2},campos:[],plantillas:[],tarifa:40,empresa:'',firma:'',logo:'',planos:[],lock:null};
-const SHARED=['categorias','severidades','estados','sla','campos','plantillas','tarifa','empresa','firma','logo','planos'];
+ avisoDias:2,backupDias:14,tema:'auto',sla:{Baja:30,Media:15,Alta:7,Crítica:2},campos:[],plantillas:[],tarifa:40,empresa:'',firma:'',logo:'',planos:[],lock:null,informe:{freq:'',dest:'',srv:false},miNombre:''};
+const SHARED=['categorias','severidades','estados','sla','campos','plantillas','tarifa','empresa','firma','logo','planos','informe'];
 let CFG=Object.assign({},DEF,JSON.parse(localStorage.getItem('inc_cfg')||'{}'));
+CFG.informe=Object.assign({freq:'',dest:'',srv:false},CFG.informe);
 const saveCfg=()=>localStorage.setItem('inc_cfg',JSON.stringify(CFG));
 const CLOSED=()=>CFG.estados[CFG.estados.length-1];
 const TIPOS=['Contención','Correctiva','Preventiva','Verificación'];
@@ -35,9 +36,9 @@ const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(
 const readURL=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
 const toData=async s=>{if(!s||s.startsWith('data:'))return s;const u=await SYNC.mediaSrc(s);if(u.startsWith('data:'))return u;return readURL(await(await fetch(u)).blob())};
 const shrink=(f,max=1280,q=.75)=>new Promise(r=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',q))};im.src=URL.createObjectURL(f)});
-let DATA=[],view='lista',eqSel='',planoSel='',filt={q:'',estado:'',cat:'',abiertas:true,desde:'',hasta:'',modo:'lista'};
+let DATA=[],view='lista',eqSel='',planoSel='',filt={q:'',estado:'',cat:'',abiertas:true,desde:'',hasta:'',modo:'lista',resp:'',venc:'',mis:false,vista:''};
 function norm(i){
- i.acciones=i.acciones||[];i.tags=i.tags||[];i.extra=i.extra||{};i.adjuntos=i.adjuntos||[];i.fotos=i.fotos||[];i.log=i.log||[];i.porques=i.porques||['','','','',''];i.ishikawa=i.ishikawa||{};
+ i.acciones=i.acciones||[];i.tags=i.tags||[];i.extra=i.extra||{};i.adjuntos=i.adjuntos||[];i.fotos=i.fotos||[];i.log=i.log||[];i.coms=i.coms||[];i.porques=i.porques||['','','','',''];i.ishikawa=i.ishikawa||{};
  [['correctiva','Correctiva'],['preventiva','Preventiva'],['verificacion','Verificación']].forEach(([k,t])=>{if(i[k]){i.acciones.push({id:uid(),texto:i[k],tipo:t,resp:'',limite:'',hecha:false})}delete i[k]});
  return i}
 async function load(){const raw=await all();DATA=raw.map(norm).sort((a,b)=>b.num-a.num);for(const i of DATA)if(!i.sid){i.sid=uuid();await put(i)}}
@@ -81,14 +82,36 @@ function dictar(btn,target){
 const micBtn=id=>SR?`<button class="b mic" data-mic="${id}" type="button">🎤</button>`:'';
 function bindMics(o){if(rec){rec.onend=null;rec.stop();rec=null}o.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>dictar(b,o.querySelector('#'+b.dataset.mic)))}
 // ================= filtros y vistas =================
-function filtered(){return DATA.filter(i=>(filt.modo==='tablero'||((!filt.abiertas||isOpen(i))&&(!filt.estado||i.estado===filt.estado)))&&(!filt.cat||i.categoria===filt.cat)&&(!filt.desde||i.creada>=filt.desde)&&(!filt.hasta||i.creada<=filt.hasta)&&
+const meNames=()=>[SYNC.user()?.nombre,SYNC.user()?.email,CFG.miNombre].filter(Boolean).map(x=>x.toLowerCase());
+const esMio=i=>{const m=meNames();return m.includes((i.asignado||'').toLowerCase())||i.acciones.some(a=>!a.hecha&&m.includes((a.resp||'').toLowerCase()))};
+function extraF(i){
+ if(filt.resp&&(i.asignado||'')!==filt.resp)return false;
+ if(filt.mis&&!esMio(i))return false;
+ if(filt.venc==='vencidas')return isLate(i)||(isOpen(i)&&i.acciones.some(a=>accLate(i,a)));
+ if(filt.venc==='semana'){const h=today(),f=addDays(7),en=d=>d&&d>=h&&d<=f;return isOpen(i)&&(en(i.limite)||i.acciones.some(a=>!a.hecha&&en(a.limite)))}
+ return true}
+const DEFF={q:'',estado:'',cat:'',abiertas:true,desde:'',hasta:'',resp:'',venc:'',mis:false};
+const VBUILT={mis:['📌 Mis incidencias',{mis:true}],venc:['⏰ Vencidas',{venc:'vencidas'}],sem:['📅 Vencen esta semana',{venc:'semana'}],todas:['🔓 Abiertas (todas)',{}]};
+const getViews=()=>{try{return JSON.parse(localStorage.getItem('inc_views')||'[]')}catch{return[]}};
+function aplicaVista(v){
+ if(!v){filt.vista='';return}
+ const p=v.startsWith('b:')?VBUILT[v.slice(2)]?.[1]:getViews()[+v.slice(2)]?.f;if(!p)return;
+ if(p.mis&&!meNames().length){const n=prompt('¿Con qué nombre apareces como responsable? (se guarda solo en este dispositivo)');if(!n||!n.trim())return;CFG.miNombre=n.trim();saveCfg()}
+ Object.assign(filt,DEFF,p);filt.vista=v}
+function guardaVista(){const n=(prompt('Nombre de la vista:')||'').trim();if(!n)return;
+ const f={q:filt.q,estado:filt.estado,cat:filt.cat,abiertas:filt.abiertas,desde:filt.desde,hasta:filt.hasta,resp:filt.resp,venc:filt.venc,mis:filt.mis,modo:filt.modo},vs=getViews(),k=vs.findIndex(x=>x.n===n);
+ if(k>=0)vs[k]={n,f};else vs.push({n,f});localStorage.setItem('inc_views',JSON.stringify(vs));filt.vista='u:'+(k>=0?k:vs.length-1)}
+function borraVista(){const k=+filt.vista.slice(2),vs=getViews();if(!vs[k]||!confirm('¿Borrar la vista «'+vs[k].n+'»?'))return;vs.splice(k,1);localStorage.setItem('inc_views',JSON.stringify(vs));filt.vista=''}
+function filtered(){return DATA.filter(i=>extraF(i)&&(filt.modo==='tablero'||((!filt.abiertas||isOpen(i))&&(!filt.estado||i.estado===filt.estado)))&&(!filt.cat||i.categoria===filt.cat)&&(!filt.desde||i.creada>=filt.desde)&&(!filt.hasta||i.creada<=filt.hasta)&&
  (!filt.q||(i.titulo+' '+i.descripcion+' '+code(i)+' '+(i.ubicacion||'')+' '+i.tags.join(' ')).toLowerCase().includes(filt.q.toLowerCase())))}
 const diasBackup=()=>{const l=localStorage.getItem('inc_lastbk')||localStorage.getItem('inc_first');return l?days(l,today()):0};
+function badge(){const men=SYNC.on()?nuevasMenc().length:0,nb=$('#nmen');nb.hidden=!SYNC.on();nb.textContent='💬 Menciones'+(men?' ('+men+')':'');$('#burger').textContent=men?'☰ '+men:'☰'}
 function render(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(view==='equipo'?'equipos':view)));
  $('#fab').style.display=view==='lista'&&canEdit()?'block':'none';
  const u=SYNC.user();$('#who').textContent=u?`${u.nombre||u.email} · ${u.rol}`:'';
- ({lista:vLista,panel:vPanel,equipos:vEquipos,equipo:vEquipo,planos:vPlanos,ajustes:vAjustes})[view]();
+ badge();
+ ({lista:vLista,panel:vPanel,equipos:vEquipos,equipo:vEquipo,planos:vPlanos,menciones:vMenciones,ajustes:vAjustes})[view]();
 }
 const sevTag=i=>`<span class="tag s-${esc(i.severidad)}">${esc(i.severidad)}</span>`;
 function card(i){const pend=i.acciones.filter(a=>!a.hecha).length,nv=nivel(score(i));return`<div class="card item" data-id="${i.id}"><h3>${code(i)} · ${esc(i.titulo)}</h3>
@@ -103,16 +126,18 @@ function vLista(){
  $('#main').innerHTML=`${bk}<input id="q" placeholder="Buscar (título, equipo, etiqueta…)" value="${esc(filt.q)}">
  <div class="row" style="margin:8px 0"><select id="fc">${opt(CFG.categorias,filt.cat,'Todas las categorías')}</select>${tab?'':`<select id="fe">${opt(CFG.estados,filt.estado,'Todos los estados')}</select>`}</div>
  <div class="row seg" style="margin-bottom:8px"><button class="b ${tab?'':'on'}" data-m="lista">Lista</button><button class="b ${tab?'on':''}" data-m="tablero">Tablero</button>${tab?'':`<select id="fa" style="flex:1;border-radius:0 8px 8px 0"><option value="1" ${filt.abiertas?'selected':''}>Abiertas</option><option value="" ${!filt.abiertas?'selected':''}>Todas</option></select>`}</div>
- <details><summary>Exportar, importar y fechas</summary><div class="row wrap" style="margin-top:8px"><button class="b" id="xl">Excel</button><button class="b" id="rp">Informe PDF</button><button class="b" id="ic">📅 Calendario</button><button class="b" id="im">✉ Importar email</button></div>
- <input type="file" id="imf" accept=".eml,.msg,.pdf,.doc,.docx" multiple hidden>
+ <div class="row" style="margin-bottom:8px"><select id="vw"><option value="">Vistas…</option><optgroup label="Predefinidas">${Object.entries(VBUILT).map(([k,v])=>`<option value="b:${k}" ${filt.vista==='b:'+k?'selected':''}>${v[0]}</option>`).join('')}</optgroup>${getViews().length?`<optgroup label="Mis vistas">${getViews().map((v,k)=>`<option value="u:${k}" ${filt.vista==='u:'+k?'selected':''}>⭐ ${esc(v.n)}</option>`).join('')}</optgroup>`:''}</select>\n <select id="fr">${opt([...new Set(DATA.map(i=>i.asignado).filter(Boolean))].sort(),filt.resp,'Todos los responsables')}</select></div>\n <div class="row wrap" style="margin-bottom:8px"><button class="b" id="vs" style="flex:0 0 auto">💾 Guardar vista actual</button>${filt.vista.startsWith('u:')?'<button class="b d" id="vd" style="flex:0 0 auto">🗑 Borrar vista</button>':''}</div>\n ${pendInforme()}\n <details><summary>Exportar, importar y fechas</summary><div class="row wrap" style="margin-top:8px"><button class="b" id="xl">Excel</button><button class="b" id="rp">Informe PDF</button><button class="b" id="ic">📅 Calendario</button><button class="b" id="im">✉ Importar email</button>${canEdit()?'<button class="b" id="ix">📥 Importar Excel/CSV</button>':''}</div>
+ <input type="file" id="imf" accept=".eml,.msg,.pdf,.doc,.docx,.xlsx,.csv,.tsv" multiple hidden>
  <div class="row" style="margin-top:8px"><div><label>Creadas desde</label><input type="date" id="fd" value="${filt.desde}"></div><div><label>hasta</label><input type="date" id="fh" value="${filt.hasta}"></div></div></details>
  <div class="meta" style="margin:6px 0 10px">${l.length} incidencia(s) · arrastra aquí un email (.eml) para crear una incidencia</div>
  ${tab?`<div class="kan">${CFG.estados.map(e=>`<div class="col" data-e="${esc(e)}"><h4>${esc(e)} (${l.filter(i=>i.estado===e).length})</h4>${l.filter(i=>i.estado===e).map(i=>`<div class="kc" draggable="true" data-id="${i.id}"><b>${code(i)}</b> ${esc(i.titulo)}<div class="meta">${sevTag(i)}${i.limite?`<span class="${isLate(i)?'late':''}">${fmt(i.limite)}</span>`:''}</div>${canEdit()?`<div class="mv"><button class="b" data-mv="-1">◀</button><button class="b" data-mv="1">▶</button></div>`:''}</div>`).join('')}</div>`).join('')}</div>`
   :(l.length?l.map(card).join(''):'<div class="empty">Sin incidencias</div>')}`;
- $('#q').oninput=e=>{filt.q=e.target.value;const p=e.target.selectionStart;vLista();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
- $('#fc').onchange=e=>{filt.cat=e.target.value;vLista()};if($('#fe'))$('#fe').onchange=e=>{filt.estado=e.target.value;vLista()};if($('#fa'))$('#fa').onchange=e=>{filt.abiertas=!!e.target.value;vLista()};
+ $('#q').oninput=e=>{filt.q=e.target.value;filt.vista='';const p=e.target.selectionStart;vLista();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
+ $('#fc').onchange=e=>{filt.cat=e.target.value;filt.vista='';vLista()};if($('#fe'))$('#fe').onchange=e=>{filt.estado=e.target.value;filt.vista='';vLista()};if($('#fa'))$('#fa').onchange=e=>{filt.abiertas=!!e.target.value;filt.vista='';vLista()};
+ $('#fr').onchange=e=>{filt.resp=e.target.value;filt.vista='';vLista()};$('#vw').onchange=e=>{aplicaVista(e.target.value);vLista()};$('#vs').onclick=()=>{guardaVista();vLista()};if($('#vd'))$('#vd').onclick=()=>{borraVista();vLista()};
+ if($('#ix'))$('#ix').onclick=()=>$('#imf').click();if($('#ibk'))$('#ibk').onclick=()=>{prepararEmailInforme();vLista()};if($('#ibx'))$('#ibx').onclick=()=>{marcaInforme();vLista()};
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{filt.modo=b.dataset.m;vLista()});
- $('#fd').onchange=e=>{filt.desde=e.target.value;vLista()};$('#fh').onchange=e=>{filt.hasta=e.target.value;vLista()};
+ $('#fd').onchange=e=>{filt.desde=e.target.value;filt.vista='';vLista()};$('#fh').onchange=e=>{filt.hasta=e.target.value;filt.vista='';vLista()};
  $('#xl').onclick=()=>exportXlsx(l,'incidencias');$('#rp').onclick=()=>informe(l);$('#ic').onclick=()=>exportIcs(DATA);
  $('#im').onclick=()=>$('#imf').click();$('#imf').onchange=e=>importar(e.target.files);
  if($('#bkn'))$('#bkn').onclick=()=>{backup();vLista()};
@@ -184,6 +209,96 @@ function colocarPin(pid,cur){return new Promise(async res=>{
  const draw=()=>{pm.querySelectorAll('.pin').forEach(e=>e.remove());if(p){const d=document.createElement('div');d.className='pin';d.style.left=p.x*100+'%';d.style.top=p.y*100+'%';d.textContent='●';pm.appendChild(d)}};draw();
  im.onclick=e=>{const r=im.getBoundingClientRect();p={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};draw()};
  o.querySelector('#ok').onclick=()=>{o.remove();res(p?{plano:pid,x:p.x,y:p.y}:null)};o.querySelector('#no').onclick=()=>{o.remove();res(null)}})}
+// ================= comentarios y menciones =================
+const candNames=()=>SYNC.on()?SYNC.userNames():[...new Set(DATA.flatMap(i=>[i.asignado,i.reportado]).filter(Boolean))];
+function mencionesDe(t){let rest=String(t).toLowerCase();const out=[];
+ candNames().sort((a,b)=>b.length-a.length).forEach(n=>{const k='@'+n.toLowerCase();let p=rest.indexOf(k);
+  while(p>=0){const nx=rest[p+k.length];if(!nx||!/[\p{L}\p{N}]/u.test(nx)){out.push(n);rest=rest.slice(0,p)+' '.repeat(k.length)+rest.slice(p+k.length);break}p=rest.indexOf(k,p+1)}});
+ return out}
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const comHtml=c=>{let h=esc(c.t);(c.m||[]).forEach(n=>{h=h.replace(new RegExp('@'+reEsc(esc(n)),'gi'),m=>`<b style="color:var(--acc)">${m}</b>`)});return h.replace(/\n/g,'<br>')};
+const seenKey=()=>'inc_seen_'+(SYNC.user()?.email||'local');
+const seen=()=>{try{return new Set(JSON.parse(localStorage.getItem(seenKey())||'[]'))}catch{return new Set()}};
+const markSeen=ids=>{const s=seen();ids.forEach(x=>s.add(x));localStorage.setItem(seenKey(),JSON.stringify([...s].slice(-800)))};
+function misMenciones(){const m=meNames(),out=[];DATA.forEach(i=>(i.coms||[]).forEach(c=>{if(m.includes(String(c.u||'').toLowerCase()))return;if((c.m||[]).some(n=>m.includes(String(n).toLowerCase())))out.push({i,c})}));return out.sort((a,b)=>(b.c.ts||0)-(a.c.ts||0))}
+const nuevasMenc=()=>{const s=seen();return misMenciones().filter(x=>!s.has(x.c.id))};
+function vMenciones(){const l=misMenciones(),s=seen();
+ $('#main').innerHTML=`<div class="row" style="align-items:center;margin-bottom:10px"><b style="flex:1">Comentarios donde te mencionan</b>${l.some(x=>!s.has(x.c.id))?'<button class="b" id="mk" style="flex:0 0 auto">Marcar todo como leído</button>':''}</div>
+ ${l.length?l.map(({i,c})=>`<div class="card item" data-id="${i.id}" data-c="${esc(c.id)}"><h3>${code(i)} · ${esc(i.titulo)} ${s.has(c.id)?'':'<span class="tag" style="background:var(--acc);color:var(--onacc)">nuevo</span>'}</h3><div class="meta"><span>${esc(c.f)}</span><span>${esc(c.u)}</span></div><div style="margin-top:6px">${comHtml(c)}</div></div>`).join(''):'<div class="empty">Nadie te ha mencionado todavía. Escribe @nombre en un comentario para mencionar a un compañero.</div>'}`;
+ if($('#mk'))$('#mk').onclick=()=>{markSeen(l.map(x=>x.c.id));render()};
+ document.querySelectorAll('.item').forEach(c=>c.onclick=()=>{markSeen([c.dataset.c]);form(DATA.find(x=>x.id==c.dataset.id))})}
+function avisoMenciones(){if(!SYNC.on()||!('Notification' in window)||Notification.permission!=='granted')return;const n=nuevasMenc();if(!n.length)return;
+ const k='inc_men_'+n[0].c.id+'_'+n.length;if(localStorage.getItem(k))return;localStorage.setItem(k,1);
+ new Notification('Te han mencionado',{body:n.length+' comentario(s) nuevo(s): '+n[0].c.u+' en '+code(n[0].i),icon:'icon.svg'})}
+// ================= importación masiva Excel / CSV =================
+const normT=s=>IMP.nk(s);
+function prepararImport(rows,fname){
+ const extras=CFG.campos.map(c=>c.n),{map,ext,ign}=IMP.cabeceras(rows[0],extras),body=rows.slice(1),g=(r,f)=>f in map?String(r[map[f]]??'').trim():'';
+ const adm=!SYNC.on()||SYNC.isAdmin(),usados=new Set(DATA.map(i=>i.num)),nuevasCat=new Set(),avisos=[],items=[];let sinTitulo=0;
+ const existentes=new Set(DATA.map(i=>i.num));
+ body.forEach((r,ix)=>{
+  const titulo=g(r,'titulo');if(!titulo){if(r.some(v=>String(v).trim()))sinTitulo++;return}
+  const inc=blank(),w=[],ln=ix+2;inc.titulo=titulo;inc.reportado=g(r,'reportado');inc.descripcion=g(r,'descripcion');
+  inc.ubicacion=g(r,'ubicacion');inc.asignado=g(r,'asignado');inc.causa=g(r,'causa');
+  inc.tags=g(r,'tags').split(/[,;]/).map(s=>s.trim().replace(/^#/,'')).filter(Boolean);
+  const cat=g(r,'categoria');if(cat){const m=IMP.opcion(cat,CFG.categorias);if(m)inc.categoria=m;else if(adm){inc.categoria=cat;nuevasCat.add(cat)}else{inc.categoria=CFG.categorias[0];w.push(`fila ${ln}: categoría «${cat}» no existe`)}}
+  const sv=g(r,'severidad');if(sv){const m=IMP.opcion(sv,CFG.severidades);if(m)inc.severidad=m;else w.push(`fila ${ln}: severidad «${sv}» desconocida`)}
+  const es=g(r,'estado');if(es){let m=IMP.opcion(es,CFG.estados);if(!m&&/cerr|resuel|closed|finaliz|complet/.test(normT(es)))m=CLOSED();if(m)inc.estado=m;else w.push(`fila ${ln}: estado «${es}» desconocido`)}
+  for(const f of['creada','limite','cerrada']){const raw=g(r,f);if(!raw)continue;const d=IMP.fecha(raw);if(d)inc[f]=d;else w.push(`fila ${ln}: fecha «${raw}» no válida (${f})`)}
+  if(!g(r,'creada'))inc.creada=today();
+  if(!g(r,'limite'))inc.limite='';
+  if(inc.estado===CLOSED()){if(!inc.cerrada)inc.cerrada=inc.creada}else inc.cerrada=null;
+  for(const[f,k]of[['horas','horas'],['coste','coste']]){const raw=g(r,f);if(raw){const n=IMP.num(raw);if(n==='')w.push(`fila ${ln}: ${k} «${raw}» no es un número`);else inc[k]=n}}
+  for(const[n,c]of Object.entries(ext)){const v=String(r[c]??'').trim();if(v)inc.extra[n]=v}
+  const cd=g(r,'codigo'),cn=cd?parseInt((cd.match(/\d+/)||[])[0],10):NaN;
+  inc._cod=isFinite(cn)?cn:null;inc._dup=isFinite(cn)&&existentes.has(cn);
+  items.push({inc,w});avisos.push(...w)});
+ void usados;return{items,sinTitulo,nuevasCat:[...nuevasCat],avisos,map,ext,ign,fname,headers:rows[0]}}
+async function importarTabla(f){
+ if(!canEdit())return alert('Tu rol no permite importar');
+ let rows;try{rows=await IMP.read(f)}catch(e){return alert('No se pudo leer '+f.name+': '+e.message)}
+ if(rows.length<2)return alert('El archivo no tiene filas de datos (la primera fila debe ser la cabecera)');
+ if(IMP.cabeceras(rows[0],[]).map.titulo==null)return alert('No encuentro la columna del título. La primera fila debe tener una cabecera como «Título», «Asunto» o «Incidencia».');
+ const P=prepararImport(rows,f.name);
+ await new Promise(res=>{const o=$('#ov');o.hidden=false;
+  const colLine=P.headers.map(h=>{const k=IMP.nk(h);return k}).length;void colLine;
+  const mapped=Object.entries(P.map).map(([k,i])=>`${esc(P.headers[i])} → <b>${k}</b>`).concat(Object.entries(P.ext).map(([n,i])=>`${esc(P.headers[i])} → campo «${esc(n)}»`));
+  const hayCod='codigo' in P.map,dups=P.items.filter(x=>x.inc._dup).length;
+  o.innerHTML=`<h1>📥 Importar ${esc(P.fname)}</h1>
+  <div class="card"><b>${P.items.length} incidencia(s) detectada(s)</b>${P.sinTitulo?`<div class="meta">${P.sinTitulo} fila(s) sin título se omitirán</div>`:''}
+  ${P.nuevasCat.length?`<div class="meta">Categorías nuevas que se añadirán: ${P.nuevasCat.map(esc).join(', ')}</div>`:''}</div>
+  <h2>Columnas reconocidas</h2><div class="meta" style="line-height:1.8">${mapped.join('<br>')||'—'}</div>
+  ${P.ign.length?`<div class="meta" style="margin-top:6px">Se ignoran: ${P.ign.map(esc).join(', ')}</div>`:''}
+  ${P.avisos.length?`<h2>Avisos (${P.avisos.length})</h2><div class="meta">${P.avisos.slice(0,8).map(esc).join('<br>')}${P.avisos.length>8?'<br>…':''}</div>`:''}
+  ${hayCod?`<label class="chk" style="margin-top:12px"><input type="checkbox" id="i_om" ${dups?'checked':''}> Omitir las que ya existen por código (${dups})</label>`:''}
+  <div class="meta" style="margin-top:8px">Los valores no reconocidos usan los valores por defecto. Se añadirá una nota «Importada» en el seguimiento.</div>
+  <div class="row" style="margin-top:14px"><button class="b p" id="i_ok">Importar</button><button class="b" id="i_no">Cancelar</button></div>
+  <button class="b" id="i_pl" style="margin-top:10px;width:100%">⬇ Descargar plantilla CSV</button>`;
+  $('#i_no').onclick=()=>{o.hidden=true;res()};
+  $('#i_pl').onclick=()=>dl(new Blob(['﻿'+['Título','Descripción','Categoría','Severidad','Estado','Equipo / ubicación','Responsable','Reportado por','Etiquetas','Creada','Límite','Cerrada','Causa raíz','Horas','Coste (materiales €)'].join(';')+'\r\n'+['Fuga en bomba B-2','Gotea por el sello','Equipos','Alta','Abierta','B-2','Ana','Luis','agua, sello','2026-12-01','2026-12-08','','','2','35'].join(';')+'\r\n'],{type:'text/csv'}),'plantilla-incidencias.csv');
+  $('#i_ok').onclick=async()=>{const om=$('#i_om')&&$('#i_om').checked;let list=P.items.filter(x=>!(om&&x.inc._dup));
+   if(!list.length){o.hidden=true;res();return alert('No hay nada que importar')}
+   if(list.length>1500&&!confirm('Vas a importar '+list.length+' incidencias. ¿Continuar?'))return;
+   $('#i_ok').disabled=true;$('#i_ok').textContent='Importando…';
+   try{
+    if(P.nuevasCat.length){P.nuevasCat.forEach(c=>{if(!CFG.categorias.includes(c))CFG.categorias.push(c)});saveCfg();if(SYNC.on())await SYNC.pushConfig().catch(()=>{})}
+    const used=new Set(DATA.map(i=>i.num));let next=nextNum();
+    for(const{inc}of list){const c=inc._cod;delete inc._cod;delete inc._dup;
+     if(c!=null&&!used.has(c))inc.num=c;else{while(used.has(next))next++;inc.num=next}
+     used.add(inc.num);next=Math.max(next,inc.num+1);
+     note(inc,'Importada desde '+P.fname);await saveInc(inc)}
+    await load();o.hidden=true;render();toast(list.length+' incidencias importadas');res()
+   }catch(e){alert('Error al importar: '+e.message);await load();o.hidden=true;render();res()}}})}
+// ================= informe periódico =================
+const informeActual=()=>INFORME.build(DATA,CFG,{freq:CFG.informe.freq||'semanal',hoy:today()});
+const lastInf=()=>localStorage.getItem('inc_inf_last')||localStorage.getItem('inc_first')||today();
+function pendInforme(){const f=CFG.informe.freq;if(!f||CFG.informe.srv||!canEdit())return'';const l=lastInf();
+ const toca=f==='mensual'?l.slice(0,7)!==today().slice(0,7):days(l,today())>=7;if(!toca)return'';
+ return`<div class="warn">📧 Toca enviar el informe ${f}.<div class="row" style="margin-top:6px"><button class="b p" id="ibk">Preparar email</button><button class="b" id="ibx">Ya enviado / descartar</button></div></div>`}
+const marcaInforme=()=>localStorage.setItem('inc_inf_last',today());
+function prepararEmailInforme(){const r=informeActual(),d=CFG.informe.dest||'';exportXlsx(DATA,'incidencias');marcaInforme();
+ const body=r.text.slice(0,1500)+'\n\n(Adjunta el Excel que se acaba de descargar)';
+ location.href='mailto:'+encodeURIComponent(d).replace(/%2C/g,',').replace(/%40/g,'@')+'?subject='+encodeURIComponent(r.asunto)+'&body='+encodeURIComponent(body)}
 // ================= ajustes =================
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},k,256))}
@@ -207,6 +322,12 @@ function vAjustes(){
  <div class="row"><div><label>Avisar con X días de antelación</label><input id="c_dias" type="number" min="0" value="${CFG.avisoDias}"></div><div><label>Recordar copia cada X días</label><input id="c_bk" type="number" min="1" value="${CFG.backupDias}"></div></div>
  <label>Tema</label><select id="c_tema">${Object.entries(TEMAS).map(([k,v])=>`<option value="${k}" ${(CFG.tema==='claro'?'azul':CFG.tema)===k?'selected':''}>${v}</option>`).join('')}</select>
  <div class="row" style="margin-top:12px"><button class="b p" id="gc">Guardar</button><button class="b" id="nt">Activar avisos</button></div></div>
+ <div class="card"><b>📧 Informe periódico</b><div class="meta" style="margin:6px 0">Resumen de KPIs, vencidas y carga por responsable. Semanal = últimos 7 días; mensual = mes anterior.</div>
+ <div class="row"><div><label>Frecuencia</label><select id="i_f" ${dis}>${[['','Desactivado'],['semanal','Semanal'],['mensual','Mensual']].map(([k,v])=>`<option value="${k}" ${CFG.informe.freq===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
+ <label>Destinatarios (correos separados por comas)</label><input id="i_d" value="${esc(CFG.informe.dest)}" ${dis} placeholder="jefe@empresa.com, calidad@empresa.com">
+ <label class="chk" style="margin-top:8px"><input type="checkbox" id="i_s" ${CFG.informe.srv?'checked':''} ${dis}> Envío automático desde el servidor activado (oculta el recordatorio)</label>
+ <div class="row wrap" style="margin-top:8px"><button class="b" id="i_v">👁 Vista previa / PDF</button><button class="b" id="i_m">✉ Preparar email</button></div>
+ <div class="meta" style="margin-top:6px">El envío realmente automático necesita la función de servidor (ver LEEME.md). Sin ella, la app te recuerda prepararlo cuando toca. Pulsa Guardar arriba para aplicar.</div></div>
  <div class="card"><b>Planos</b>${CFG.planos.map((p,k)=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(p.nombre)}</span>${ro?'':`<button class="b d" data-pl="${k}" style="flex:0 0 auto">Borrar</button>`}</div>`).join('')||'<div class="meta">Aún no hay planos.</div>'}
  ${ro?'':'<label>Añadir plano (imagen)</label><input id="pl_n" placeholder="Nombre del plano"><input type="file" id="pl_f" accept="image/*" style="margin-top:6px">'}</div>
  <div class="card"><b>Plantillas</b>${CFG.plantillas.length?CFG.plantillas.map((p,k)=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(p.nombre)}</span>${ro?'':`<button class="b d" data-pd="${k}" style="flex:0 0 auto">Borrar</button>`}</div>`).join(''):'<div class="meta">Se crean desde una incidencia con «Plantilla».</div>'}</div>
@@ -221,11 +342,12 @@ function vAjustes(){
   if(!ro){for(const k of['categorias','severidades','estados'])CFG[k]=$('#c_'+k).value.split('\n').map(s=>s.trim()).filter(Boolean);
    CFG.sla={};$('#c_sla').value.split('\n').forEach(l=>{const[k,v]=l.split('=');if(k&&+v>0)CFG.sla[k.trim()]=+v});
    CFG.campos=$('#c_campos').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a[0]).map(a=>({n:a[0],t:['texto','numero','fecha','lista'].includes(a[1])?a[1]:'texto',o:(a[2]||'').split(',').map(s=>s.trim()).filter(Boolean)}));
-   CFG.tarifa=+$('#c_tar').value||0;CFG.empresa=$('#c_emp').value.trim();CFG.firma=$('#c_fir').value.trim()}
+   CFG.tarifa=+$('#c_tar').value||0;CFG.empresa=$('#c_emp').value.trim();CFG.firma=$('#c_fir').value.trim();CFG.informe={freq:$('#i_f').value,dest:$('#i_d').value.trim(),srv:$('#i_s').checked}}
   CFG.avisoDias=+$('#c_dias').value||0;CFG.backupDias=+$('#c_bk').value||14;CFG.tema=$('#c_tema').value;saveCfg();applyTheme();
   if(!ro&&SYNC.on())try{await SYNC.pushConfig()}catch(e){return alert('Guardado en este dispositivo, pero no se pudo compartir: '+e.message)}alert('Guardado')};
  $('#c_logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;CFG.logo=await shrink(f,320,.9);saveCfg();if(SYNC.on())SYNC.pushConfig().catch(()=>{});vAjustes()};
  if($('#c_logoq'))$('#c_logoq').onclick=()=>{CFG.logo='';saveCfg();if(SYNC.on())SYNC.pushConfig().catch(()=>{});vAjustes()};
+ $('#i_v').onclick=()=>{const r=informeActual();printWin(r.asunto,r.html)};$('#i_m').onclick=()=>{CFG.informe.freq||(CFG.informe.freq='semanal');prepararEmailInforme()};
  $('#nt').onclick=async()=>{if(!('Notification' in window))return alert('Este navegador no admite avisos');const r=await Notification.requestPermission();alert('Permiso: '+r);avisos()};
  if($('#pl_f'))$('#pl_f').onchange=async e=>{const f=e.target.files[0],nm=$('#pl_n').value.trim()||f.name.replace(/\.[^.]+$/,'');if(!f)return;const id=uid();try{await savePlano(id,await shrink(f,1800,.8))}catch(er){return alert('No se pudo guardar el plano: '+er.message)}CFG.planos.push({id,nombre:nm});saveCfg();if(SYNC.on())SYNC.pushConfig().catch(()=>{});vAjustes()};
  document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar el plano? Las incidencias marcadas en él perderán su ubicación visual.'))return;const p=CFG.planos.splice(+b.dataset.pl,1)[0];if(!SYNC.on())await metaDel('plano:'+p.id);saveCfg();if(SYNC.on())SYNC.pushConfig().catch(()=>{});vAjustes()});
@@ -261,6 +383,8 @@ async function openDoc(a){try{let url;
  if(/\.(pdf|png|jpe?g|gif|webp|txt)$/i.test(a.n))window.open(url);else dl(await(await fetch(url)).blob(),a.n)}catch(e){alert('No se pudo abrir: '+e.message)}}
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
 async function importar(files){
+ files=[...files];for(const f of files.filter(x=>/\.(xlsx|csv|tsv)$/i.test(x.name)))await importarTabla(f);
+ files=files.filter(x=>!/\.(xlsx|csv|tsv)$/i.test(x.name));
  for(const f of files){let inc=blank(),pf=[f];
   if(/\.eml$/i.test(f.name)){try{const r=EML.parse(await f.arrayBuffer());
    Object.assign(inc,{titulo:r.asunto,descripcion:(r.cuerpo?r.cuerpo+'\n\n':'')+'— Email de '+r.de+(r.fecha?' ('+fmt(r.fecha)+')':''),reportado:r.de.replace(/<.*>/,'').replace(/"/g,'').trim()||r.de});pf=[f,...r.adjuntos]}catch(e){alert('No se pudo leer '+f.name+': '+e.message)}}
@@ -281,7 +405,7 @@ function annotate(src){return new Promise(res=>{
  o.querySelector('#cl').onclick=()=>{col=cols[(cols.indexOf(col)+1)%cols.length];paint()};
  o.querySelector('#ok').onclick=()=>{const d=cv.toDataURL('image/jpeg',.8);o.remove();res(d)};o.querySelector('#no').onclick=()=>{o.remove();res(null)}})}
 // ================= nueva incidencia =================
-const blank=()=>({sid:uuid(),titulo:'',descripcion:'',categoria:CFG.categorias[0],severidad:CFG.severidades[1]||CFG.severidades[0],estado:CFG.estados[0],ubicacion:'',reportado:userName(),asignado:'',creada:today(),limite:'',causa:'',porques:['','','','',''],ishikawa:{},prob:0,grav:0,horas:'',coste:'',pin:null,acciones:[],tags:[],extra:{},fotos:[],adjuntos:[],log:[]});
+const blank=()=>({sid:uuid(),titulo:'',descripcion:'',categoria:CFG.categorias[0],severidad:CFG.severidades[1]||CFG.severidades[0],estado:CFG.estados[0],ubicacion:'',reportado:userName(),asignado:'',creada:today(),limite:'',causa:'',porques:['','','','',''],ishikawa:{},prob:0,grav:0,horas:'',coste:'',pin:null,acciones:[],tags:[],extra:{},fotos:[],adjuntos:[],log:[],coms:[]});
 const datalistEq=()=>`<datalist id="dl_eq">${Object.keys(equipos()).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
 const nextNum=()=>Math.max(0,...DATA.map(i=>i.num||0))+1;
 function menuNueva(){
@@ -312,7 +436,7 @@ async function form(inc,isNew,pendInit){
  const prev=inc.estado,RO=!canEdit();let plSel=(inc.pin&&inc.pin.plano)||(CFG.planos[0]||{}).id||'';
  let auto=n&&!inc.limite;if(auto&&CFG.sla[inc.severidad])inc.limite=addDays(CFG.sla[inc.severidad]);
  const o=$('#ov');o.hidden=false;
- const fin=()=>{o.hidden=true;if(formRes){formRes();formRes=null}};
+ const fin=()=>{o.hidden=true;badge();if(formRes){formRes();formRes=null}};
  const sel=(id,arr,v)=>`<select id="${id}">${arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
  const cf=c=>{const v=inc.extra[c.n]??'';const a=`data-cf="${esc(c.n)}"`;return`<label>${esc(c.n)}</label>`+(c.t==='lista'?`<select ${a}><option value=""></option>${(c.o||[]).map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input ${a} type="${c.t==='numero'?'number':c.t==='fecha'?'date':'text'}" value="${esc(v)}">`)};
  const accRow=(a,k)=>`<div class="card ${a.hecha?'done':''}" data-a="${k}"><input class="a_t" placeholder="Acción…" value="${esc(a.texto)}">
@@ -349,6 +473,8 @@ async function form(inc,isNew,pendInit){
   <div class="meta" style="margin-top:10px">Causas posibles por categoría (una por línea):</div>${SEIS_M.map(m=>`<label>${m}</label><textarea data-ish="${m}" style="min-height:50px">${esc((inc.ishikawa[m]||[]).join('\n'))}</textarea>`).join('')}</details>
  <label>Causa raíz (conclusión)</label><div class="row" style="align-items:flex-start"><textarea id="f_cr">${esc(inc.causa)}</textarea>${micBtn('f_cr')}</div>
  <h2>Acciones</h2>${inc.acciones.map(accRow).join('')}<button class="b" id="f_aa" style="width:100%">+ Añadir acción</button>
+ <h2>💬 Comentarios (${inc.coms.length})</h2>${inc.coms.map(c=>`<div class="log"><small>${esc(c.f)} · ${esc(c.u)}</small><br>${comHtml(c)}</div>`).join('')}
+ <div id="sug" class="row wrap" style="gap:4px;margin:4px 0"></div><div class="row" style="align-items:flex-start"><textarea id="f_cm" placeholder="Escribe un comentario… usa @ para mencionar a alguien" style="min-height:54px">${esc(cmDraft)}</textarea><button class="b" id="f_cma" style="flex:0 0 auto">Comentar</button>${micBtn('f_cm')}</div>
  <h2>Seguimiento</h2>${inc.log.slice().reverse().map(l=>`<div class="log"><small>${esc(l.f)}${l.u?' · '+esc(l.u):''}${l.h?' · 🔒':''}</small><br>${esc(l.t)}</div>`).join('')}
  <div class="row"><input id="f_n" placeholder="Añadir nota…"><button class="b" id="f_na" style="flex:0 0 auto">Añadir</button>${micBtn('f_n')}</div>
  ${n?'':'<button class="b" id="f_ver" style="margin-top:8px">🔒 Verificar integridad del seguimiento</button>'}
@@ -356,14 +482,14 @@ async function form(inc,isNew,pendInit){
  <div class="row wrap" style="margin-bottom:40px">${n?'':'<button class="b" id="f_pdf">PDF</button><button class="b" id="f_8d">Informe 8D</button><button class="b" id="f_sh">Compartir</button><button class="b" id="f_dup">Duplicar</button>'}<button class="b" id="f_tpl">Plantilla</button>${n||!(!SYNC.on()||SYNC.canDelete())?'':'<button class="b d" id="f_del">Borrar</button>'}</div>`;
   o.scrollTop=st;bind()};
  const val=id=>{const e=o.querySelector(id);return e?e.value:''};
- const read=()=>{Object.assign(inc,{titulo:val('#f_t').trim(),descripcion:val('#f_d'),categoria:val('#f_c'),severidad:val('#f_s'),estado:val('#f_e'),limite:val('#f_l'),ubicacion:val('#f_u').trim(),asignado:val('#f_a'),reportado:val('#f_r'),causa:val('#f_cr'),horas:val('#f_h'),coste:val('#f_co'),
+ const read=()=>{cmDraft=val('#f_cm');Object.assign(inc,{titulo:val('#f_t').trim(),descripcion:val('#f_d'),categoria:val('#f_c'),severidad:val('#f_s'),estado:val('#f_e'),limite:val('#f_l'),ubicacion:val('#f_u').trim(),asignado:val('#f_a'),reportado:val('#f_r'),causa:val('#f_cr'),horas:val('#f_h'),coste:val('#f_co'),
   tags:val('#f_tg').split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean)});
   if(o.querySelector('#f_pl'))plSel=val('#f_pl');
   inc.extra={};o.querySelectorAll('[data-cf]').forEach(e=>{if(e.value)inc.extra[e.dataset.cf]=e.value});
   inc.porques=[...o.querySelectorAll('[data-pq]')].map(e=>e.value);inc.ishikawa={};o.querySelectorAll('[data-ish]').forEach(e=>{const v=e.value.split('\n').map(s=>s.trim()).filter(Boolean);if(v.length)inc.ishikawa[e.dataset.ish]=v});
   inc.acciones=[...o.querySelectorAll('[data-a]')].map(r=>{const old=inc.acciones[+r.dataset.a]||{};const h=r.querySelector('.a_h').checked;return{id:old.id||uid(),texto:r.querySelector('.a_t').value,tipo:r.querySelector('.a_k').value,resp:r.querySelector('.a_r').value,limite:r.querySelector('.a_l').value,hecha:h,fechaHecha:h?(old.fechaHecha||today()):''}})};
  const rd=fn=>async e=>{read();await fn(e);draw()};
- let simT,simList=[];
+ let simT,simList=[],cmDraft='';
  const showSim=()=>{const box=o.querySelector('#sim');if(!box)return;const d={id:inc.id,titulo:val('#f_t'),descripcion:val('#f_d'),categoria:val('#f_c'),ubicacion:val('#f_u'),tags:val('#f_tg').split(',').filter(Boolean),causa:''};
   simList=similares(d);box.innerHTML=simList.length?`<div class="sim"><h4>💡 Incidencias parecidas</h4>${simList.map((x,k)=>`<div style="margin:6px 0"><b>${code(x.i)}</b> ${esc(x.i.titulo)} <span class="meta" style="display:inline">· ${Math.round(x.s*100)}% · ${esc(x.i.estado)}</span>${x.i.causa?`<div class="meta">Causa: ${esc(x.i.causa)}</div>`:''}${x.i.acciones.length?`<div class="meta">Acciones: ${x.i.acciones.slice(0,3).map(a=>esc(a.texto)).join(' · ')}</div>`:''}${RO?'':`<button class="b" data-us="${k}" style="padding:3px 10px;margin-top:4px">Reutilizar causa y acciones</button>`}</div>`).join('')}</div>`:'';
   box.querySelectorAll('[data-us]').forEach(b=>b.onclick=()=>{read();const s=simList[+b.dataset.us].i;if(!inc.causa)inc.causa=s.causa;s.acciones.forEach(a=>inc.acciones.push({id:uid(),texto:a.texto,tipo:a.tipo,resp:'',limite:'',hecha:false}));draw();toast('Acciones copiadas')})};
@@ -394,11 +520,17 @@ async function form(inc,isNew,pendInit){
   $('#f_aa').onclick=()=>{read();inc.acciones.push({id:uid(),texto:'',tipo:'Correctiva',resp:inc.asignado||'',limite:'',hecha:false});draw()};
   o.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{read();inc.acciones.splice(+b.dataset.ax,1);draw()});
   o.querySelectorAll('.a_h').forEach(c=>c.onchange=()=>{read();draw()});
+  const addCom=()=>{const t=cmDraft.trim();if(!t)return false;const m=mencionesDe(t);inc.coms.push({id:uid(),f:new Date().toLocaleString('es-ES'),ts:Date.now(),u:userName()||'Yo',t,m});cmDraft='';return m};
+  $('#f_cma').onclick=()=>{read();const m=addCom();draw();if(m)toast(m.length?'Se avisará a '+m.join(', ')+' al guardar':'Comentario añadido')};
+  $('#f_cm').oninput=e=>{const el=e.target,before=el.value.slice(0,el.selectionStart),mm=before.match(/@([\p{L}\p{N}._ -]{0,30})$/u),box=$('#sug');box.innerHTML='';if(!mm)return;
+   const q=mm[1].toLowerCase(),c=candNames().filter(n=>n.toLowerCase().startsWith(q)&&n.toLowerCase()!==q).slice(0,6);
+   c.forEach(n=>{const b=document.createElement('button');b.className='b';b.type='button';b.textContent='@'+n;b.onclick=()=>{const pos=el.selectionStart-mm[0].length;el.value=el.value.slice(0,pos)+'@'+n+' '+el.value.slice(el.selectionStart);box.innerHTML='';el.focus()};box.appendChild(b)})};
   $('#f_na').onclick=()=>{const t=val('#f_n').trim();if(!t)return;read();note(inc,t);draw()};
   $('#f_x').onclick=fin;
   $('#f_tpl').onclick=()=>{read();const nombre=prompt('Nombre de la plantilla:',inc.titulo);if(!nombre)return;const d=JSON.parse(JSON.stringify(inc));['id','sid','num','creada','cerrada','fotos','adjuntos','log','estado','limite','causa','porques','ishikawa','horas','coste','pin','rev','pend'].forEach(k=>delete d[k]);d.acciones=d.acciones.map(a=>({texto:a.texto,tipo:a.tipo,resp:a.resp}));CFG.plantillas.push({nombre,datos:d});saveCfg();if(SYNC.on())SYNC.pushConfig().catch(()=>{});toast('Plantilla guardada')};
   if($('#f_ver'))$('#f_ver').onclick=async()=>{const r=await verify(inc);alert(r.ok?'✓ El seguimiento está íntegro: ninguna entrada ha sido alterada.':'✗ La entrada nº '+(r.k+1)+' del seguimiento no coincide con su huella (modificada o sin sellar).')};
   $('#f_g').onclick=async()=>{if(RO)return;read();if(!inc.titulo)return alert('Falta el título');
+   addCom();
    if(n){const sim=DATA.filter(i=>inc.ubicacion&&i.ubicacion===inc.ubicacion&&i.categoria===inc.categoria&&i.creada>=addDays(-90));
     if(sim.length&&!confirm(`Hay ${sim.length} incidencia(s) similares (misma categoría y equipo) en 90 días:\n${sim.slice(0,5).map(code).join(', ')}\n\n¿Guardar igualmente?`))return;
     inc.num=nextNum();inc.creada=today();note(inc,'Incidencia registrada')}
@@ -481,7 +613,7 @@ function pdf(i){printWin(code(i),(async()=>{const ft=await Promise.all(i.fotos.m
  ${CFG.campos.filter(c=>i.extra[c.n]).map(c=>`<tr><td><b>${esc(c.n)}</b></td><td colspan="3">${esc(i.extra[c.n])}</td></tr>`).join('')}</table>
  <h2>Descripción</h2><pre>${esc(i.descripcion)}</pre><h2>Análisis de causa raíz</h2>${rootHtml(i)}<h2>Acciones</h2>${accTable(i.acciones)}
  ${i.adjuntos.length?'<h2>Documentación</h2>'+i.adjuntos.map(a=>esc(a.n)).join(', '):''}${ft.length?'<h2>Fotos</h2><div class="ft">'+ft.map(f=>`<img src="${f}">`).join('')+'</div>':''}
- <h2>Seguimiento</h2>${i.log.map(l=>`<div><b>${esc(l.f)}</b>${l.u?' ('+esc(l.u)+')':''} ${esc(l.t)}</div>`).join('')}`})())}
+ <h2>Seguimiento</h2>${i.log.map(l=>`<div><b>${esc(l.f)}</b>${l.u?' ('+esc(l.u)+')':''} ${esc(l.t)}</div>`).join('')}${i.coms.length?'<h2>Comentarios</h2>'+i.coms.map(c=>`<div><b>${esc(c.f)}</b> (${esc(c.u)}) ${esc(c.t)}</div>`).join(''):''}`})())}
 function pdf8d(i){printWin('8D '+code(i),(async()=>{const ft=await Promise.all(i.fotos.map(toData)),by=t=>i.acciones.filter(a=>a.tipo===t);
  const D=(k,t,b)=>`<h2>D${k} · ${t}</h2>${b}`;
  return hdr()+`<h1>Informe 8D · ${code(i)} · ${esc(i.titulo)}</h1><div>Fecha: ${fmt(i.creada)} · Estado: ${esc(i.estado)} · Riesgo: ${riesgoTxt(i)}</div>`+
@@ -492,7 +624,7 @@ function pdf8d(i){printWin('8D '+code(i),(async()=>{const ft=await Promise.all(i
  D(7,'Prevención de la recurrencia',accTable(by('Preventiva')))+
  D(8,'Cierre y reconocimiento',`<div>Fecha de cierre: ${fmt(i.cerrada)} · Coste total: ${coste(i)?eur(coste(i)):'—'}</div><div><span class="sg">${esc(CFG.firma)||'Responsable'}</span><span class="sg">Calidad</span><span class="sg">Cliente / Dirección</span></div>`)})())}
 function informe(list){
- const ab=list.filter(isOpen),f=[filt.cat,filt.modo==='lista'&&filt.estado,filt.desde&&'desde '+fmt(filt.desde),filt.hasta&&'hasta '+fmt(filt.hasta),filt.modo==='lista'&&filt.abiertas&&'solo abiertas'].filter(Boolean).join(' · ')||'sin filtros';
+ const ab=list.filter(isOpen),f=[filt.cat,filt.modo==='lista'&&filt.estado,filt.desde&&'desde '+fmt(filt.desde),filt.hasta&&'hasta '+fmt(filt.hasta),filt.modo==='lista'&&filt.abiertas&&'solo abiertas',filt.resp&&'resp. '+filt.resp,filt.venc&&filt.venc,filt.mis&&'mis incidencias'].filter(Boolean).join(' · ')||'sin filtros';
  printWin('Informe de incidencias',hdr()+`<h1>Informe de incidencias</h1><div>${new Date().toLocaleDateString('es-ES')} · ${esc(f)}</div>
  <h2>Resumen</h2><table><tr><td><b>Total</b></td><td>${list.length}</td><td><b>Abiertas</b></td><td>${ab.length}</td><td><b>Vencidas</b></td><td>${ab.filter(isLate).length}</td><td><b>Cerradas</b></td><td>${list.length-ab.length}</td><td><b>Coste</b></td><td>${eur(list.reduce((s,i)=>s+coste(i),0))}</td></tr></table>
  <h2>Detalle</h2><table class="l"><tr><th>Código</th><th>Título</th><th>Equipo</th><th>Categoría</th><th>Sev.</th><th>Estado</th><th>Responsable</th><th>Creada</th><th>Límite</th><th>Coste</th></tr>
@@ -503,7 +635,7 @@ async function compartir(i){
   const d={title:code(i),text:txt};if(files.length&&navigator.canShare&&navigator.canShare({files}))d.files=files;
   if(navigator.share)return await navigator.share(d);await navigator.clipboard.writeText(txt);alert('Resumen copiado al portapapeles')}catch(e){if(e.name!=='AbortError')alert('No se pudo compartir: '+e.message)}}
 // ================= avisos y arranque =================
-function avisos(){if(!('Notification' in window)||Notification.permission!=='granted')return;
+function avisos(){avisoMenciones();if(!('Notification' in window)||Notification.permission!=='granted')return;
  const lim=addDays(CFG.avisoDias);let v=0,p=0;
  DATA.filter(isOpen).forEach(i=>{if(i.limite&&i.limite<=lim){i.limite<today()?v++:p++}i.acciones.forEach(a=>{if(!a.hecha&&a.limite&&a.limite<=lim){a.limite<today()?v++:p++}})});
  const k='inc_aviso_'+today()+'_'+v+'_'+p;if(!(v+p)||localStorage.getItem(k))return;localStorage.setItem(k,1);
