@@ -18,7 +18,7 @@ const SYNC=(()=>{
  async function loadUsers(){try{users=await api('/rest/v1/profiles?select=id,email,nombre,rol&order=nombre');localStorage.setItem('inc_users',JSON.stringify(users))}catch{}}
  async function login(email,pw){const t=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pw},anon:true,noRefresh:true});await setSes(t);await loadProfile();await loadUsers()}
  function loginUI(msg){return new Promise(res=>{const o=document.createElement('div');o.className='ov';o.style.zIndex=60;
-  o.innerHTML=`<h1>⚠ Incidencias</h1><div class="meta" style="margin-bottom:10px">Acceso multiusuario</div><label>Correo electrónico</label><input id="sl_u" type="email" autocomplete="username"><label>Contraseña</label><input id="sl_p" type="password" autocomplete="current-password">
+  o.innerHTML=`<h1>⚠ Gestión y control de incidencias</h1><div class="meta" style="margin-bottom:10px">Acceso multiusuario</div><label>Correo electrónico</label><input id="sl_u" type="email" autocomplete="username"><label>Contraseña</label><input id="sl_p" type="password" autocomplete="current-password">
    <div class="meta" id="sl_e" style="color:var(--bad);margin:8px 0">${msg||''}</div><button class="b p" id="sl_g" style="width:100%">Entrar</button>
    <button class="b" id="sl_off" style="width:100%;margin-top:30px">Desactivar multiusuario en este dispositivo</button>`;
   document.body.appendChild(o);const go=async()=>{$('#sl_e').textContent='';try{await login($('#sl_u').value.trim(),$('#sl_p').value);o.remove();res()}catch(e){$('#sl_e').textContent=e instanceof TypeError?'Sin conexión con el servidor':(e.message==='Invalid login credentials'?'Correo o contraseña incorrectos':e.message)}};

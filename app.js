@@ -187,7 +187,7 @@ const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(
 async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},k,256))}
 function lockGate(){if(!CFG.lock||sessionStorage.getItem('inc_unlocked'))return Promise.resolve();
  return new Promise(res=>{const o=document.createElement('div');o.className='ov';o.style.zIndex=60;
-  o.innerHTML=`<h1>🔒 Incidencias</h1><label>Usuario</label><input id="lu" autocomplete="username"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password"><div class="meta" id="le" style="color:var(--bad);margin:8px 0"></div><button class="b p" id="lg" style="width:100%">Entrar</button>`;
+  o.innerHTML=`<h1>🔒 Gestión y control de incidencias</h1><label>Usuario</label><input id="lu" autocomplete="username"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password"><div class="meta" id="le" style="color:var(--bad);margin:8px 0"></div><button class="b p" id="lg" style="width:100%">Entrar</button>`;
   document.body.appendChild(o);const go=async()=>{if($('#lu').value.trim()===CFG.lock.u&&await hashPw($('#lp').value,CFG.lock.s)===CFG.lock.h){sessionStorage.setItem('inc_unlocked','1');o.remove();res()}else $('#le').textContent='Usuario o contraseña incorrectos'};
   o.querySelector('#lg').onclick=go;o.querySelector('#lp').onkeydown=e=>{if(e.key==='Enter')go()}})}
 async function backup(){const pl={};if(!SYNC.on())for(const p of CFG.planos)pl[p.id]=await metaGet('plano:'+p.id);
@@ -505,7 +505,7 @@ function avisos(){if(!('Notification' in window)||Notification.permission!=='gra
  const lim=addDays(CFG.avisoDias);let v=0,p=0;
  DATA.filter(isOpen).forEach(i=>{if(i.limite&&i.limite<=lim){i.limite<today()?v++:p++}i.acciones.forEach(a=>{if(!a.hecha&&a.limite&&a.limite<=lim){a.limite<today()?v++:p++}})});
  const k='inc_aviso_'+today()+'_'+v+'_'+p;if(!(v+p)||localStorage.getItem(k))return;localStorage.setItem(k,1);
- new Notification('Incidencias',{body:`${v} vencidas, ${p} próximas a vencer (incidencias y acciones)`,icon:'icon.svg'})}
+ new Notification('Gestión y control de incidencias',{body:`${v} vencidas, ${p} próximas a vencer (incidencias y acciones)`,icon:'icon.svg'})}
 async function boot(){
  await open();if(!localStorage.getItem('inc_first'))localStorage.setItem('inc_first',today());
  applyTheme();matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',applyTheme);
