@@ -36,12 +36,13 @@ const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(
 const readURL=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
 const toData=async s=>{if(!s||s.startsWith('data:'))return s;const u=await SYNC.mediaSrc(s);if(u.startsWith('data:'))return u;return readURL(await(await fetch(u)).blob())};
 const shrink=(f,max=1280,q=.75)=>new Promise(r=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',q))};im.src=URL.createObjectURL(f)});
-let DATA=[],view='lista',eqSel='',planoSel='',filt={q:'',estado:'',cat:'',abiertas:true,desde:'',hasta:'',modo:'lista',resp:'',venc:'',mis:false,vista:''};
+let EQDOCS=[],DATA=[],view='lista',eqSel='',planoSel='',filt={q:'',estado:'',cat:'',abiertas:true,desde:'',hasta:'',modo:'lista',resp:'',venc:'',mis:false,vista:''};
 function norm(i){
  i.acciones=i.acciones||[];i.tags=i.tags||[];i.extra=i.extra||{};i.adjuntos=i.adjuntos||[];i.fotos=i.fotos||[];i.log=i.log||[];i.coms=i.coms||[];i.porques=i.porques||['','','','',''];i.ishikawa=i.ishikawa||{};
  [['correctiva','Correctiva'],['preventiva','Preventiva'],['verificacion','Verificación']].forEach(([k,t])=>{if(i[k]){i.acciones.push({id:uid(),texto:i[k],tipo:t,resp:'',limite:'',hecha:false})}delete i[k]});
  return i}
-async function load(){const raw=await all();DATA=raw.map(norm).sort((a,b)=>b.num-a.num);for(const i of DATA)if(!i.sid){i.sid=uuid();await put(i)}}
+async function loadDocs(){try{if(SYNC.on()){EQDOCS=await SYNC.docsPull();await metaPut('eqdocs',EQDOCS)}else EQDOCS=(await metaGet('eqdocs'))||[]}catch{EQDOCS=(await metaGet('eqdocs'))||[]}}
+async function load(){await loadDocs();const raw=await all();DATA=raw.map(norm).sort((a,b)=>b.num-a.num);for(const i of DATA)if(!i.sid){i.sid=uuid();await put(i)}}
 const TEMAS={auto:'Automático (según el sistema)',win11:'Windows 11',claro:'Claro',grisclaro:'Gris claro',grisoscuro:'Gris oscuro',oscuro:'Oscuro'};
 const TCOL={win11:'#f3f3f3',claro:'#ffffff',grisclaro:'#e9eaec',grisoscuro:'#3b3f45',oscuro:'#202020'};
 const temaCfg=()=>TEMAS[CFG.tema]?CFG.tema:'win11';
@@ -131,13 +132,16 @@ function vLista(){
  <div class="row" style="margin-bottom:8px"><select id="vw"><option value="">Vistas…</option><optgroup label="Predefinidas">${Object.entries(VBUILT).map(([k,v])=>`<option value="b:${k}" ${filt.vista==='b:'+k?'selected':''}>${v[0]}</option>`).join('')}</optgroup>${getViews().length?`<optgroup label="Mis vistas">${getViews().map((v,k)=>`<option value="u:${k}" ${filt.vista==='u:'+k?'selected':''}>⭐ ${esc(v.n)}</option>`).join('')}</optgroup>`:''}</select>\n <select id="fr">${opt([...new Set(DATA.map(i=>i.asignado).filter(Boolean))].sort(),filt.resp,'Todos los responsables')}</select></div>\n <div class="row wrap" style="margin-bottom:8px"><button class="b" id="vs" style="flex:0 0 auto">💾 Guardar vista actual</button>${filt.vista.startsWith('u:')?'<button class="b d" id="vd" style="flex:0 0 auto">🗑 Borrar vista</button>':''}</div>\n ${pendInforme()}\n <details><summary>Exportar, importar y fechas</summary><div class="row wrap" style="margin-top:8px"><button class="b" id="xl">Excel</button><button class="b" id="rp">Informe PDF</button><button class="b" id="ic">📅 Calendario</button><button class="b" id="im">✉ Importar email</button>${canEdit()?'<button class="b" id="ix">📥 Importar Excel/CSV</button>':''}</div>
  <input type="file" id="imf" accept=".eml,.msg,.pdf,.doc,.docx,.xlsx,.csv,.tsv" multiple hidden>
  <div class="row" style="margin-top:8px"><div><label>Creadas desde</label><input type="date" id="fd" value="${filt.desde}"></div><div><label>hasta</label><input type="date" id="fh" value="${filt.hasta}"></div></div></details>
- <div class="meta" style="margin:6px 0 10px">${l.length} incidencia(s) · arrastra aquí un email (.eml) para crear una incidencia</div>
+ ${canEdit()?`<div class="dz" id="dzl" style="padding:14px 10px;margin:8px 0">📥 <b>Contenedor de documentos</b><br><small>Arrastra aquí emails, Excel/CSV, planos, fichas de equipos, PDF… Los clasifico por tipo y nombre y confirmas el destino</small><input type="file" id="dzf" multiple hidden></div>`:''}
+ <div class="meta" style="margin:6px 0 10px">${l.length} incidencia(s)</div>
  ${tab?`<div class="kan">${CFG.estados.map(e=>`<div class="col" data-e="${esc(e)}"><h4>${esc(e)} (${l.filter(i=>i.estado===e).length})</h4>${l.filter(i=>i.estado===e).map(i=>`<div class="kc" draggable="true" data-id="${i.id}"><b>${code(i)}</b> ${esc(i.titulo)}<div class="meta">${sevTag(i)}${i.limite?`<span class="${isLate(i)?'late':''}">${fmt(i.limite)}</span>`:''}</div>${canEdit()?`<div class="mv"><button class="b" data-mv="-1">◀</button><button class="b" data-mv="1">▶</button></div>`:''}</div>`).join('')}</div>`).join('')}</div>`
   :(l.length?l.map(card).join(''):'<div class="empty">Sin incidencias</div>')}`;
  $('#q').oninput=e=>{filt.q=e.target.value;filt.vista='';const p=e.target.selectionStart;vLista();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
  $('#fc').onchange=e=>{filt.cat=e.target.value;filt.vista='';vLista()};if($('#fe'))$('#fe').onchange=e=>{filt.estado=e.target.value;filt.vista='';vLista()};if($('#fa'))$('#fa').onchange=e=>{filt.abiertas=!!e.target.value;filt.vista='';vLista()};
  $('#fr').onchange=e=>{filt.resp=e.target.value;filt.vista='';vLista()};$('#vw').onchange=e=>{aplicaVista(e.target.value);vLista()};$('#vs').onclick=()=>{guardaVista();vLista()};if($('#vd'))$('#vd').onclick=()=>{borraVista();vLista()};
- if($('#ix'))$('#ix').onclick=()=>$('#imf').click();if($('#ibk'))$('#ibk').onclick=()=>{prepararEmailInforme();vLista()};if($('#ibx'))$('#ibx').onclick=()=>{marcaInforme();vLista()};
+ if($('#ix'))$('#ix').onclick=()=>$('#imf').click();
+ if($('#dzl')){const z=$('#dzl');z.onclick=()=>$('#dzf').click();$('#dzf').onclick=e=>e.stopPropagation();$('#dzf').onchange=e=>clasificar(e.target.files);
+  z.ondragover=e=>{e.preventDefault();e.stopPropagation();z.classList.add('hot')};z.ondragleave=()=>z.classList.remove('hot');z.ondrop=e=>{e.preventDefault();e.stopPropagation();z.classList.remove('hot');clasificar(e.dataTransfer.files)}}if($('#ibk'))$('#ibk').onclick=()=>{prepararEmailInforme();vLista()};if($('#ibx'))$('#ibx').onclick=()=>{marcaInforme();vLista()};
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{filt.modo=b.dataset.m;vLista()});
  $('#fd').onchange=e=>{filt.desde=e.target.value;filt.vista='';vLista()};$('#fh').onchange=e=>{filt.hasta=e.target.value;filt.vista='';vLista()};
  $('#xl').onclick=()=>exportXlsx(l,'incidencias');$('#rp').onclick=()=>informe(l);$('#ic').onclick=()=>exportIcs(DATA);
@@ -172,20 +176,25 @@ function vPanel(){
  <h2>Recurrencias (últimos 90 días)</h2>${rec.length?rec.map(([k,v])=>`<div class="card"><b>${esc(k)}</b> — ${v.length} incidencias<div class="meta">${v.map(code).join(', ')}</div></div>`).join(''):'<div class="meta">Sin repeticiones categoría + equipo</div>'}`;
 }
 // ---- equipos ----
-const equipos=()=>{const g={};DATA.forEach(i=>{const k=(i.ubicacion||'').trim();if(k)(g[k]=g[k]||[]).push(i)});return g};
+const equipos=()=>{const g={};DATA.forEach(i=>{const k=(i.ubicacion||'').trim();if(k)(g[k]=g[k]||[]).push(i)});EQDOCS.forEach(d=>{if(d.equipo&&!(d.equipo in g))g[d.equipo]=[]});return g};
 function statsEq(l){const s=[...l].sort((a,b)=>a.creada<b.creada?-1:1),gaps=[];for(let k=1;k<s.length;k++)gaps.push(days(s[k-1].creada,s[k].creada));
  const ce=l.filter(i=>i.cerrada);return{total:l.length,ab:l.filter(isOpen).length,mtbf:gaps.length?(gaps.reduce((a,b)=>a+b,0)/gaps.length).toFixed(0):'—',mttr:ce.length?(ce.reduce((a,i)=>a+days(i.creada,i.cerrada),0)/ce.length).toFixed(1):'—',coste:l.reduce((a,i)=>a+coste(i),0)}}
 function vEquipos(){const g=equipos(),names=Object.keys(g).sort((a,b)=>g[b].length-g[a].length);
  $('#main').innerHTML=`<div class="row wrap" style="margin-bottom:10px"><button class="b" id="qa">🏷 Etiquetas QR de todos</button></div>
- ${names.length?names.map(n=>{const s=statsEq(g[n]);return`<div class="card item" data-e="${esc(n)}"><h3>${esc(n)}</h3><div class="meta"><span>${s.total} incidencias</span><span class="${s.ab?'late':''}">${s.ab} abiertas</span><span>MTBF ${s.mtbf} d</span><span>MTTR ${s.mttr} d</span></div></div>`}).join(''):'<div class="empty">Los equipos salen del campo «Ubicación / equipo» de las incidencias.</div>'}`;
+ ${names.length?names.map(n=>{const s=statsEq(g[n]);return`<div class="card item" data-e="${esc(n)}"><h3>${esc(n)}</h3><div class="meta"><span>${s.total} incidencias</span><span class="${s.ab?'late':''}">${s.ab} abiertas</span><span>MTBF ${s.mtbf} d</span><span>MTTR ${s.mttr} d</span>${EQDOCS.filter(d=>d.equipo===n).length?`<span>📎 ${EQDOCS.filter(d=>d.equipo===n).length}</span>`:''}</div></div>`}).join(''):'<div class="empty">Los equipos salen del campo «Ubicación / equipo» de las incidencias.</div>'}`;
  document.querySelectorAll('[data-e]').forEach(c=>c.onclick=()=>{eqSel=c.dataset.e;view='equipo';render()});
  $('#qa').onclick=()=>etiquetas(names)}
 function vEquipo(){const l=DATA.filter(i=>(i.ubicacion||'').trim()===eqSel),s=statsEq(l),cat={};l.forEach(i=>cat[i.categoria]=(cat[i.categoria]||0)+1);
  $('#main').innerHTML=`<button class="b" id="bk">← Equipos</button><h2 style="font-size:18px">${esc(eqSel)}</h2>
  <div class="kpis"><div class="kpi"><b>${s.total}</b><span>Incidencias</span></div><div class="kpi"><b>${s.ab}</b><span>Abiertas</span></div><div class="kpi"><b>${s.mtbf}</b><span>MTBF (días entre fallos)</span></div><div class="kpi"><b>${s.mttr}</b><span>MTTR (días de resolución)</span></div></div>
  <div class="row wrap">${canEdit()?'<button class="b p" id="nw">+ Nueva incidencia en este equipo</button>':''}<button class="b" id="qr">🏷 Etiqueta QR</button></div>
+ <h2>📎 Documentación del equipo</h2>${docsEq(eqSel)}${canEdit()?`<div class="dz" id="dze" style="padding:12px;margin-top:6px">Arrastra aquí manuales, fichas, certificados… o pulsa<input type="file" id="dzef" multiple hidden></div>`:''}
  ${bars('Por categoría',cat)}${s.coste?`<div class="meta" style="margin-top:8px">Coste acumulado: ${eur(s.coste)}</div>`:''}<h2>Historial</h2>${l.length?l.map(card).join(''):'<div class="empty">Sin incidencias en este equipo</div>'}`;
  $('#bk').onclick=()=>{view='equipos';history.replaceState(null,'',location.pathname);render()};
+ if($('#dze')){const z=$('#dze'),add=async fs=>{for(const f of fs){try{await addEqDoc(eqSel,f)}catch(e){alert(f.name+': '+e.message)}}render()};z.onclick=()=>$('#dzef').click();$('#dzef').onclick=e=>e.stopPropagation();$('#dzef').onchange=e=>add(e.target.files);
+  z.ondragover=e=>{e.preventDefault();z.classList.add('hot')};z.ondragleave=()=>z.classList.remove('hot');z.ondrop=e=>{e.preventDefault();z.classList.remove('hot');add(e.dataTransfer.files)}}
+ document.querySelectorAll('[data-eo]').forEach(b=>b.onclick=()=>openEqDoc(EQDOCS.find(d=>d.id===b.dataset.eo)));
+ document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>delEqDoc(EQDOCS.find(d=>d.id===b.dataset.ex)));
  if($('#nw'))$('#nw').onclick=()=>form(Object.assign(blank(),{ubicacion:eqSel}),true);$('#qr').onclick=()=>etiquetas([eqSel]);
  document.querySelectorAll('.item').forEach(c=>c.onclick=()=>form(DATA.find(x=>x.id==c.dataset.id)))}
 const baseUrl=()=>location.origin+location.pathname;
@@ -301,6 +310,82 @@ const marcaInforme=()=>localStorage.setItem('inc_inf_last',today());
 function prepararEmailInforme(){const r=informeActual(),d=CFG.informe.dest||'';exportXlsx(DATA,'incidencias');marcaInforme();
  const body=r.text.slice(0,1500)+'\n\n(Adjunta el Excel que se acaba de descargar)';
  location.href='mailto:'+encodeURIComponent(d).replace(/%2C/g,',').replace(/%40/g,'@')+'?subject='+encodeURIComponent(r.asunto)+'&body='+encodeURIComponent(body)}
+// ================= contenedor de documentos: clasificación por tipo =================
+const EXT=f=>((f.name.match(/\.([^.]+)$/)||[])[1]||'').toLowerCase();
+const IMG=new Set(['jpg','jpeg','png','webp','gif','bmp']);
+const DEST={inc_new:'➕ Nueva incidencia',inc_add:'📋 Adjuntar a una incidencia',foto:'📷 Foto de una incidencia',eq:'🏭 Documentación de un equipo',plano:'🗺 Plano nuevo',tabla:'📊 Importar incidencias (tabla)',skip:'✖ Omitir'};
+function detectar(f){
+ const e=EXT(f),nm=normT(f.name.replace(/\.[^.]+$/,'')),img=IMG.has(e);
+ if(/^(eml|msg)$/.test(e))return{d:'inc_new',why:'es un correo'};
+ if(/^(xlsx|csv|tsv)$/.test(e))return{d:'tabla',why:'tabla de datos'};
+ const m=f.name.match(/INC[-_ ]?0*(\d+)/i);
+ if(m){const i=DATA.find(x=>x.num===+m[1]);if(i)return{d:img?'foto':'inc_add',t:String(i.id),why:'el nombre cita '+code(i)}}
+ const eqs=Object.keys(equipos()).sort((a,b)=>b.length-a.length),hit=eqs.find(n=>normT(n).length>=2&&(' '+nm+' ').includes(' '+normT(n)+' '));
+ if(hit&&!(img&&/plano|layout|planta/.test(nm)))return{d:'eq',t:hit,why:'el nombre cita el equipo «'+hit+'»'};
+ if(img&&/plano|layout|planta|croquis|implantacion|distribucion/.test(nm))return{d:'plano',t:f.name.replace(/\.[^.]+$/,''),why:'parece un plano'};
+ if(/^(dwg|dxf|step|stp|iges|igs|sldprt|sldasm|ipt|iam)$/.test(e)||/manual|ficha|datasheet|certific|esquema|mantenim|catalogo|garantia|instruc|despiece/.test(nm))return{d:'eq',t:'',why:'parece documentación técnica'};
+ return{d:'inc_new',why:img?'imagen':'documento'}}
+function clasificar(files){
+ files=[...files].filter(f=>f.size>0||f.type);if(!files.length||!canEdit())return Promise.resolve();
+ return new Promise(res=>{const o=$('#ov');o.hidden=false;const rows=files.map(f=>({f,...detectar(f)}));
+  const inc=()=>DATA.slice().sort((a,b)=>b.num-a.num).map(i=>`<option value="${i.id}">${code(i)} · ${esc(String(i.titulo).slice(0,40))}</option>`).join('');
+  const ok=(r,d)=>d!=='plano'&&d!=='foto'||IMG.has(EXT(r.f))?d!=='tabla'||/^(xlsx|csv|tsv)$/.test(EXT(r.f)):false;
+  const draw=()=>{o.innerHTML=`<h1>📥 Clasificar documentos</h1><div class="meta" style="margin-bottom:8px">Destino propuesto según el tipo y el nombre. Cámbialo si no es el correcto.</div>${datalistEq()}
+   ${rows.map((r,k)=>`<div class="card"><b style="word-break:break-all">${esc(r.f.name)}</b> <span class="meta">${Math.max(1,r.f.size/1024|0)} KB</span><div class="meta" style="margin-bottom:6px">Sugerido: ${esc(r.why||'')}</div>
+   <select class="cd" data-k="${k}">${Object.entries(DEST).filter(([d])=>ok(r,d)).map(([d,l])=>`<option value="${d}" ${r.d===d?'selected':''}>${l}</option>`).join('')}</select>
+   ${r.d==='inc_add'||r.d==='foto'?`<select class="ct" data-k="${k}" style="margin-top:6px"><option value="">— elige incidencia —</option>${inc()}</select>`:''}
+   ${r.d==='eq'?`<input class="ct" data-k="${k}" list="dl_eq" placeholder="Equipo (elige o escribe uno nuevo)" value="${esc(r.t||'')}" style="margin-top:6px">`:''}
+   ${r.d==='plano'?`<input class="ct" data-k="${k}" placeholder="Nombre del plano" value="${esc(r.t||'')}" style="margin-top:6px">`:''}</div>`).join('')}
+   <div class="row" style="margin-top:10px"><button class="b p" id="cl_ok">Aplicar</button><button class="b" id="cl_no">Cancelar</button></div>`;
+   o.querySelectorAll('select.ct').forEach(e=>{const r=rows[+e.dataset.k];if(r.t)e.value=r.t;e.onchange=()=>{r.t=e.value}});
+   o.querySelectorAll('input.ct').forEach(e=>e.oninput=()=>{rows[+e.dataset.k].t=e.value});
+   o.querySelectorAll('select.cd').forEach(e=>e.onchange=()=>{const r=rows[+e.dataset.k],incs=['inc_add','foto'],nw=e.value;
+    if(!(incs.includes(r.d)&&incs.includes(nw)))r.t=nw==='plano'?r.f.name.replace(/\.[^.]+$/,''):'';r.d=nw;draw()});
+   $('#cl_no').onclick=()=>{o.hidden=true;res()};
+   $('#cl_ok').onclick=async()=>{
+    const bad=rows.filter(r=>['inc_add','foto','eq','plano'].includes(r.d)&&!String(r.t||'').trim());
+    if(bad.length)return alert('Falta indicar el destino de: '+bad.map(r=>r.f.name).join(', '));
+    if(rows.some(r=>r.d==='plano')&&SYNC.on()&&!SYNC.isAdmin())return alert('Solo un administrador puede añadir planos');
+    o.hidden=true;await aplicaClasificacion(rows);res()}};
+  draw()})}
+async function aplicaClasificacion(rows){
+ const err=[],grp=new Map();let n=0;
+ for(const r of rows){try{
+  if(r.d==='eq'){await addEqDoc(r.t.trim(),r.f);n++}
+  else if(r.d==='plano'){const id=uid();await savePlano(id,await shrink(r.f,1800,.8));CFG.planos.push({id,nombre:r.t.trim()});saveCfg();if(SYNC.on())await SYNC.pushConfig();n++}
+  else if(r.d==='inc_add'||r.d==='foto'){const g=grp.get(r.t)||{docs:[],fotos:[]};(r.d==='foto'?g.fotos:g.docs).push(r.f);grp.set(r.t,g)}
+ }catch(e){err.push(r.f.name+': '+e.message)}}
+ for(const[id,g]of grp){try{const inc=DATA.find(x=>String(x.id)===String(id));if(!inc)throw new Error('incidencia no encontrada');
+  if(g.docs.length)await storeFiles(inc,g.docs);for(const f of g.fotos)inc.fotos.push(await shrink(f));
+  note(inc,'Archivos añadidos: '+[...g.docs,...g.fotos].map(f=>f.name).join(', '));await saveInc(inc);n+=g.docs.length+g.fotos.length}
+  catch(e){err.push(code(DATA.find(x=>String(x.id)===String(id))||{num:0})+': '+e.message)}}
+ await load();render();
+ if(n)toast(n+' archivo(s) clasificados');
+ if(err.length)alert('No se pudo procesar:\n'+err.join('\n'));
+ for(const r of rows.filter(x=>x.d==='tabla'))await importarTabla(r.f);
+ for(const r of rows.filter(x=>x.d==='inc_new')){
+  if(/^(eml|msg)$/.test(EXT(r.f))){await importar([r.f]);continue}
+  const inc=blank();inc.titulo=r.f.name.replace(/\.[^.]+$/,'');
+  if(IMG.has(EXT(r.f))){inc.fotos=[await shrink(r.f)];await form(inc,true)}else await form(inc,true,[r.f])}}
+// ---- documentación de equipos ----
+async function addEqDoc(equipo,f){
+ const e={id:uuid(),equipo,n:f.name,sz:f.size,f:today(),by:userName()},h=await dirReady(true);
+ if(h){const d=await(await h.getDirectoryHandle('EQUIPOS',{create:true})).getDirectoryHandle(safe(equipo),{create:true});
+  const base=safe(f.name);let name=base,k=1;while(await exists(d,name))name=base.replace(/(\.[^.]*)?$/,' ('+(++k)+')$1');
+  const w=await(await d.getFileHandle(name,{create:true})).createWritable();await w.write(f);await w.close();e.n=name;e.ruta=['EQUIPOS',safe(equipo),name].join('/')}
+ else if(SYNC.on()){e.p='equipos/'+e.id+'/'+safe(f.name);await SYNC.uploadBlob(e.p,f)}
+ else{if(f.size>30e6)throw new Error('supera 30 MB: configura una carpeta en Ajustes');await metaPut('eqfile:'+e.id,f);e.local=true}
+ if(SYNC.on())await SYNC.docsPush(e).catch(er=>{throw new Error(/docs_equipo|relation|404/.test(er.message)?'Falta la tabla docs_equipo: vuelve a ejecutar schema.sql en Supabase':er.message)});
+ EQDOCS.push(e);if(!SYNC.on())await metaPut('eqdocs',EQDOCS)}
+function docsEq(n){const l=EQDOCS.filter(d=>d.equipo===n);return l.length?l.map(d=>`<div class="row" style="align-items:center;margin:4px 0"><button class="b" data-eo="${esc(d.id)}" style="text-align:left;flex:1">📎 ${esc(d.n)}<div class="meta">${fmt(d.f)}${d.by?' · '+esc(d.by):''} · ${d.ruta?'📁 '+esc(d.ruta):(d.p?'☁ en la nube':'dentro de la app')}</div></button>${(!SYNC.on()||SYNC.canEdit())?`<button class="b d" data-ex="${esc(d.id)}" style="flex:0 0 auto">×</button>`:''}</div>`).join(''):'<div class="meta">Sin documentos. Añade manuales, fichas técnicas, certificados…</div>'}
+async function openEqDoc(d){try{let url;
+ if(d.ruta){const h=await dirReady(true);if(!h)return alert('Carpeta no disponible. Concede el permiso o vuelve a elegirla en Ajustes.');let x=h;const ps=d.ruta.split('/');for(const p of ps.slice(0,-1))x=await x.getDirectoryHandle(p);url=URL.createObjectURL(await(await x.getFileHandle(ps[ps.length-1])).getFile())}
+ else if(d.p)url=await SYNC.mediaSrc('sb:'+d.p);
+ else{const b=await metaGet('eqfile:'+d.id);if(!b)return alert('El archivo no está en este dispositivo');url=URL.createObjectURL(b)}
+ if(/\.(pdf|png|jpe?g|gif|webp|txt)$/i.test(d.n))window.open(url);else dl(await(await fetch(url)).blob(),d.n)}catch(e){alert('No se pudo abrir: '+e.message)}}
+async function delEqDoc(d){if(!d||!confirm('¿Quitar «'+d.n+'» de la documentación del equipo?'))return;
+ try{if(d.ruta&&confirm('¿Borrar también el archivo de la carpeta?\n'+d.ruta)){const h=await dirReady(true);let x=h;const ps=d.ruta.split('/');for(const p of ps.slice(0,-1))x=await x.getDirectoryHandle(p);await x.removeEntry(ps[ps.length-1])}}catch(e){alert('No se pudo borrar el archivo: '+e.message)}
+ try{if(SYNC.on())await SYNC.docsDel(d.id);if(d.local)await metaDel('eqfile:'+d.id);EQDOCS=EQDOCS.filter(x=>x.id!==d.id);if(!SYNC.on())await metaPut('eqdocs',EQDOCS);render()}catch(e){alert('No se pudo quitar: '+e.message)}}
 // ================= ajustes =================
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},k,256))}
@@ -652,7 +737,7 @@ async function boot(){
  $('#fab').onclick=menuNueva;
  const mn=$('#main'),isF=e=>[...(e.dataTransfer?.types||[])].includes('Files');
  mn.addEventListener('dragover',e=>{if(view==='lista'&&canEdit()&&isF(e)){e.preventDefault();mn.classList.add('hot')}});mn.addEventListener('dragleave',()=>mn.classList.remove('hot'));
- mn.addEventListener('drop',e=>{mn.classList.remove('hot');if(view==='lista'&&canEdit()&&e.dataTransfer.files.length){e.preventDefault();importar(e.dataTransfer.files)}});
+ mn.addEventListener('drop',e=>{mn.classList.remove('hot');if(view==='lista'&&canEdit()&&e.dataTransfer.files.length){e.preventDefault();clasificar(e.dataTransfer.files)}});
  addEventListener('hashchange',()=>{applyHash();render()});
  if(SYNC.on())await SYNC.init();else await lockGate();
  await load();applyHash();render();avisos();setInterval(avisos,6e5);

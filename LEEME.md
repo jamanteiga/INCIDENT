@@ -16,6 +16,9 @@ Abre la app y úsala. Datos en IndexedDB. Haz copias JSON desde Ajustes.
    Inicia sesión con tu correo y contraseña. Tus datos locales no se pierden:
    Ajustes te ofrece "Subir al servidor".
 
+Si ya tenías el proyecto creado y actualizas la app, vuelve a ejecutar `schema.sql` (es repetible): añade la tabla
+`docs_equipo` para la documentación de equipos del contenedor de documentos.
+
 Roles: ADMIN (todo, usuarios y configuración), USUARIO (crear y editar), VISOR (solo lectura).
 Nunca uses la clave `service_role` en la app.
 

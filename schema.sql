@@ -58,6 +58,24 @@ create table if not exists public.config (
   updated_at timestamptz default now()
 );
 
+-- 3b) Documentación de equipos (manuales, fichas, certificados…): metadatos; el archivo va al almacén
+create table if not exists public.docs_equipo (
+  id uuid primary key default gen_random_uuid(),
+  equipo text not null,
+  data jsonb not null default '{}'::jsonb,
+  creado_por uuid default auth.uid(),
+  created_at timestamptz default now()
+);
+alter table public.docs_equipo enable row level security;
+drop policy if exists "docs_lectura" on public.docs_equipo;
+drop policy if exists "docs_alta"    on public.docs_equipo;
+drop policy if exists "docs_borrado" on public.docs_equipo;
+create policy "docs_lectura" on public.docs_equipo for select to authenticated using (true);
+create policy "docs_alta"    on public.docs_equipo for insert to authenticated
+  with check (public.mi_rol() in ('ADMIN','USUARIO'));
+create policy "docs_borrado" on public.docs_equipo for delete to authenticated
+  using (public.mi_rol() = 'ADMIN' or (public.mi_rol() = 'USUARIO' and creado_por = auth.uid()));
+
 -- 4) Seguridad por filas (RLS): solo usuarios autenticados; escritura según rol
 alter table public.profiles    enable row level security;
 alter table public.incidencias enable row level security;

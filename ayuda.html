@@ -107,6 +107,21 @@ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}th,td{bor
 <li><b>🎤 Dictado:</b> los botones de micrófono junto a la descripción, la causa raíz, las notas y la captura rápida transcriben tu voz (español). Pulsa de nuevo (⏹) para parar. Requiere un navegador compatible (Chrome, Edge, Safari) y suele necesitar conexión.</li></ul>
 
 <h2 id="docs">8. Documentos, emails y carpeta física</h2>
+<h3>📥 Contenedor de documentos (en Lista)</h3>
+<p>En la parte superior de <code>Lista</code> hay un recuadro punteado: <b>arrastra ahí cualquier archivo</b> (o púlsalo para elegirlos) y la app propone a dónde lleva cada uno según su tipo y su nombre. Antes de aplicar ves una lista y puedes cambiar el destino de cada archivo.</p>
+<table><tr><th>Si el archivo es…</th><th>Propone</th></tr>
+<tr><td>Correo <code>.eml</code> / <code>.msg</code></td><td>➕ Nueva incidencia (rellenada desde el correo)</td></tr>
+<tr><td>Excel / CSV (<code>.xlsx .csv .tsv</code>)</td><td>📊 Importar incidencias (con vista previa)</td></tr>
+<tr><td>Su nombre contiene <code>INC-0007</code></td><td>📋 Adjuntar a esa incidencia (si es imagen, como foto)</td></tr>
+<tr><td>Su nombre contiene el nombre de un equipo (p. ej. «manual bomba B-2.pdf»)</td><td>🏭 Documentación de ese equipo</td></tr>
+<tr><td>Imagen con «plano», «layout», «planta»…</td><td>🗺 Plano nuevo (aparece en Planos y en Ajustes)</td></tr>
+<tr><td>Manual, ficha técnica, certificado, esquema, <code>.dwg .dxf .step</code>…</td><td>🏭 Documentación de equipo (tú indicas el equipo)</td></tr>
+<tr><td>Cualquier otra imagen o documento</td><td>➕ Nueva incidencia con el archivo adjunto</td></tr></table>
+<ul><li>La <b>documentación del equipo</b> se ve y se gestiona en <code>Equipos → (el equipo) → 📎 Documentación del equipo</code>, donde también puedes arrastrar más archivos. Un equipo que solo tiene documentos también aparece en la lista de Equipos.</li>
+<li>Dónde se guardan: con carpeta configurada, en <code>EQUIPOS/&lt;equipo&gt;/</code> dentro de ella; sin carpeta, en la app (hasta 30 MB por archivo) o, en multiusuario, en la nube, visible para todos.</li>
+<li>Los planos nuevos solo los puede añadir un administrador en multiusuario. Los archivos «adjuntar» y «foto» se añaden con una nota en el seguimiento.</li>
+<li>En multiusuario, la documentación de equipos requiere ejecutar otra vez <code>schema.sql</code> (es seguro repetirlo): crea la tabla <code>docs_equipo</code>.</li></ul>
+<h3>Documentos de una incidencia</h3>
 <p>En la ficha, la zona <b>«Documentación y emails»</b> admite arrastrar archivos (PDF, correos, planos…) o pulsar para elegirlos. Quedan en cola y <b>se guardan al pulsar Guardar</b>.</p>
 <ul><li><b>Con carpeta configurada</b> (<code>Ajustes → Carpeta de documentación → Elegir carpeta</code>): cada incidencia guarda sus archivos en una subcarpeta <code>INC-0001</code>, <code>INC-0002</code>… Si el nombre ya existe, se guarda como <code>informe (2).pdf</code>. Los caracteres no permitidos por Windows/OneDrive se cambian por «_».</li>
 <li><b>Sin carpeta:</b> se guardan dentro de la app (máx. 4 MB por archivo).</li>

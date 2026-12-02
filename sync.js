@@ -63,6 +63,9 @@ const SYNC=(()=>{
   for(const l of loc.filter(x=>x.pend&&canEdit())){try{await push(norm(l));ch=true}catch(e){if(!(e instanceof TypeError))console.warn('push',e.message)}}
   await loadUsers();return ch}
  async function remove(inc){if(inc.rev==null)return;await api('/rest/v1/incidencias?id=eq.'+inc.sid,{method:'DELETE'})}
+ async function docsPull(){const r=await api('/rest/v1/docs_equipo?select=id,equipo,data&order=created_at');return(r||[]).map(x=>({...x.data,id:x.id,equipo:x.equipo}))}
+ async function docsPush(e){const{id,equipo,...data}=e;await api('/rest/v1/docs_equipo',{method:'POST',body:{id,equipo,data},headers:{Prefer:'return=minimal'}})}
+ async function docsDel(id){await api('/rest/v1/docs_equipo?id=eq.'+id,{method:'DELETE'})}
  async function pushConfig(){const d={};SHARED.forEach(k=>d[k]=CFG[k]);await api('/rest/v1/config?on_conflict=id',{method:'POST',body:{id:1,data:d},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}})}
  function settingsCard(el){
   if(!on()){el.innerHTML=`<div class="card"><b>Modo multiusuario (Supabase)</b><div class="meta" style="margin:6px 0">Varios usuarios con correo y contraseña, roles y datos compartidos. Requiere un proyecto Supabase con el script <code>schema.sql</code> ejecutado.</div>
@@ -82,5 +85,5 @@ const SYNC=(()=>{
    if(el.querySelector('#sb_up'))el.querySelector('#sb_up').onclick=async()=>{let n=0;try{for(const i of(await all()).filter(x=>x.rev==null)){await push(norm(i));n++}}catch(e){alert('Error subiendo: '+e.message)}await load();render();toast(n+' subida(s)')};
    el.querySelectorAll('.ug').forEach(b=>b.onclick=async()=>{const c=b.closest('[data-u]');try{await api('/rest/v1/profiles?id=eq.'+c.dataset.u,{method:'PATCH',body:{nombre:c.querySelector('.un').value.trim(),rol:c.querySelector('.ur').value}});await loadUsers();toast('Usuario actualizado')}catch(e){alert('No se pudo guardar: '+e.message)}})})}
  return{on,ready:()=>!!ses,user:()=>ses&&prof?{id:prof.id,email:prof.email,nombre:prof.nombre,rol:prof.rol}:null,canEdit:()=>['ADMIN','USUARIO'].includes(rol()),canDelete:()=>rol()==='ADMIN',isAdmin:()=>rol()==='ADMIN',
-  init,pull,push,remove,pushConfig,mediaSrc,uploadBlob,userNames:()=>users.map(u=>u.nombre||u.email).filter(Boolean),settingsCard};
+  init,pull,push,remove,pushConfig,docsPull,docsPush,docsDel,mediaSrc,uploadBlob,userNames:()=>users.map(u=>u.nombre||u.email).filter(Boolean),settingsCard};
 })();
